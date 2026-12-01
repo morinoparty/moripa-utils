@@ -82,6 +82,17 @@ observability {
         jvm=true
         samplingIntervalTicks=20
     }
+    otlp {
+        enabled=false
+        endpoint=""
+        headers {}
+        intervalSeconds=30
+        protocol="http/protobuf"
+        resourceAttributes {}
+        serviceName=""
+        timeoutSeconds=10
+        token=""
+    }
 }
 server=main
 storage {
@@ -313,7 +324,7 @@ storage {
 
 ## observability
 
-`observability` ブロックでは、Prometheus 形式でメトリクスを公開する observability 機能を設定します。
+`observability` ブロックでは、Prometheus 形式でメトリクスを公開する、または OTLP で送信する observability 機能を設定します。
 
 | キー | デフォルト | 説明 |
 |------|-----------|------|
@@ -323,6 +334,15 @@ storage {
 | `observability.http.path` | `"/metrics"` | メトリクスを公開する HTTP パスです。 |
 | `observability.metrics.jvm` | `true` | JVM / プロセスのメトリクスを公開するかどうかです。 |
 | `observability.metrics.samplingIntervalTicks` | `20` | Paper でメインスレッド上のサンプリングを行う間隔 (ティック数) です。`1` 以上を指定する必要があります。 |
+| `observability.otlp.enabled` | `false` | メトリクスを OTLP で送信 (push) するかどうかです。HTTP サーバーによる公開とは独立して動作します。 |
+| `observability.otlp.endpoint` | `""` | 送信先のベース URL です。`http/protobuf` では末尾に `/v1/metrics` が自動的に付きます。`enabled` が `true` の場合は `http://` または `https://` で始まる必要があります。 |
+| `observability.otlp.protocol` | `"http/protobuf"` | `http/protobuf` または `grpc` です。 |
+| `observability.otlp.token` | `""` | 送信先が要求する Bearer トークンです。空の場合は `Authorization` ヘッダーを付けません。 |
+| `observability.otlp.headers` | `{}` | 追加で付ける HTTP ヘッダーです。 |
+| `observability.otlp.intervalSeconds` | `30` | 送信間隔 (秒) です。`1` 以上を指定する必要があります。 |
+| `observability.otlp.timeoutSeconds` | `10` | 1 回の送信のタイムアウト (秒) です。`1` 以上を指定する必要があります。 |
+| `observability.otlp.serviceName` | `""` | OTLP の `service.name` (Prometheus では `job` ラベル) です。空の場合は `minecraft-paper` (Paper) / `minecraft-velocity` (Velocity) を使います。 |
+| `observability.otlp.resourceAttributes` | `{}` | 追加で付ける resource 属性です。 |
 
 各項目の詳しい説明は [Observability の Getting Started](/docs/observability/getting-started) を参照してください。
 

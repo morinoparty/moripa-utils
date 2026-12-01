@@ -17,10 +17,12 @@ import kotlinx.serialization.Serializable
  * @property enabled observability 機能を有効にするかどうか。false の場合は HTTP サーバーもコレクターも起動しない
  * @property http メトリクスを公開する HTTP サーバーの設定
  * @property metrics 収集するメトリクスに関する設定
+ * @property otlp メトリクスを OTLP で送信 (push) する設定 (既定は無効)
  */
 @Serializable
 data class ObservabilityConfig(
     val enabled: Boolean = true,
     val http: HttpServerConfig = HttpServerConfig(),
     val metrics: MetricsConfig = MetricsConfig(),
+    val otlp: OtlpConfig = OtlpConfig(),
 )
