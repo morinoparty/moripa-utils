@@ -68,6 +68,8 @@ tasks {
     shadowJar {
         // 他プラグインが同梱する Prometheus クライアントとクラスが衝突しないようにパッケージを移動する
         relocate("io.prometheus.metrics", "party.morino.moripautils.libs.io.prometheus.metrics")
+        // OTLP エクスポーターが依存する OTel agent 連携のクラス (io.prometheus.metrics の外にある)
+        relocate("io.prometheus.otelagent", "party.morino.moripautils.libs.io.prometheus.otelagent")
         // MineAuth など同じサーバー上の他プラグインも Koin を使うため、GlobalContext などが共有されないよう移動する
         relocate("org.koin", "party.morino.moripautils.libs.org.koin")
         // Typesafe Config も他プラグインが同梱していることがあるため移動する

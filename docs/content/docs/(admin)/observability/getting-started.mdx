@@ -1,6 +1,6 @@
 ---
 title: Getting Started
-description: JAR の配置から Prometheus のスクレイプ設定、Grafana での可視化までの導入手順
+description: JAR の配置から Prometheus のスクレイプ設定、Grafana での可視化、OTLP での送信までの導入手順
 ---
 
 # Getting Started
@@ -129,3 +129,41 @@ Prometheus をデータソースとして Grafana に登録すると、収集し
 | JVM ヒープ使用量 | `sum(jvm_memory_used_bytes{area="heap"})` |
 
 より多くの例は [Paper Metrics](/docs/observability/paper/metrics) と [Velocity Metrics](/docs/observability/velocity/metrics) の PromQL の例の節に掲載しています。
+
+## 5. OTLP でメトリクスを送信する
+
+Prometheus からサーバーへ接続できない場合 (別のネットワークにあるサーバーなど) は、
+メトリクスを OTLP で OpenTelemetry Collector や Prometheus の OTLP 受信口へ送信 (push) できます。
+HTTP サーバーによる公開と同時に使うこともできます。
+
+```text
+observability {
+    otlp {
+        enabled = true
+        endpoint = "https://otel.example.com"
+        # 環境変数 MORIPA_OTLP_TOKEN があればその値を使う (config.conf にトークンを書かずに済む)
+        token = ${?MORIPA_OTLP_TOKEN}
+        intervalSeconds = 30
+        resourceAttributes {
+            "deployment.environment.name" = prod
+        }
+    }
+}
+```
+
+- `endpoint` にはベース URL を指定します。`http/protobuf` では `/v1/metrics` が自動的に付くため、上の例では `https://otel.example.com/v1/metrics` に送信されます。
+  Prometheus の OTLP 受信口 (`--web.enable-otlp-receiver`) へ直接送る場合は `http://<prometheus>:9090/api/v1/otlp` を指定します。
+- `token` を指定すると `Authorization: Bearer <token>` ヘッダーを付けて送信します。
+  `${?環境変数名}` と書くと、サーバー起動時の環境変数から読み込めます (環境変数が無い場合は既定値の空文字になります)。
+- リバースプロキシ越しに送る場合は、既定の `http/protobuf` を使ってください。`grpc` は HTTP/2 で直接届く場合だけ使えます。
+- `service.name` は `minecraft-paper` (Paper) / `minecraft-velocity` (Velocity)、`service.instance.id` は `server` の値で送信します。
+  Prometheus ではそれぞれ `job` / `instance` ラベルになるため、スクレイプした場合と同じ PromQL で検索できます (`serviceName` で変更できます)。
+
+起動ログに `Metrics are pushed via OTLP to ...` と出力されれば送信が始まっています。
+送信に失敗した場合 (接続できない、トークンが違うなど) は、OpenTelemetry SDK の警告がログに出力され、次の送信間隔で再送されます。
+
+<Callout type="info">
+メトリクス名とラベルは HTTP サーバーで公開する場合と同じです。ただしヒストグラム (`minecraft_tick_duration_seconds` など) は
+Prometheus に native histogram として保存されるため、`_bucket` を付けずに
+`histogram_quantile(0.99, sum(rate(minecraft_tick_duration_seconds[5m])))` のように集計してください。
+</Callout>

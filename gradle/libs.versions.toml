@@ -57,6 +57,8 @@ prometheus-core = { group = "io.prometheus", name = "prometheus-metrics-core", v
 prometheus-httpserver = { group = "io.prometheus", name = "prometheus-metrics-exporter-httpserver", version.ref = "prometheus" }
 prometheus-jvm = { group = "io.prometheus", name = "prometheus-metrics-instrumentation-jvm", version.ref = "prometheus" }
 prometheus-textformats = { group = "io.prometheus", name = "prometheus-metrics-exposition-textformats", version.ref = "prometheus" }
+# レジストリのメトリクスを OTLP で push するエクスポーター (OpenTelemetry SDK を io.prometheus.metrics.shaded 配下に同梱済み)
+prometheus-otel = { group = "io.prometheus", name = "prometheus-metrics-exporter-opentelemetry", version.ref = "prometheus" }
 
 # チケット機能の永続化 (Exposed + SQLite)
 exposed-core = { group = "org.jetbrains.exposed", name = "exposed-core", version.ref = "exposed" }
@@ -107,6 +109,6 @@ junit-jupiter = ["junit-jupiter", "junit-platform-launcher"]
 koin-test = ["koin-test", "koin-test-junit5"]
 config = ["kotlinx-serialization-hocon", "typesafe-config"]
 database = ["exposed-core", "exposed-jdbc", "exposed-java-time", "sqlite"]
-prometheus = ["prometheus-core", "prometheus-httpserver", "prometheus-jvm"]
+prometheus = ["prometheus-core", "prometheus-httpserver", "prometheus-jvm", "prometheus-otel"]
 storage = ["aws-s3", "aws-url-connection-client"]
 worldedit = ["worldedit-core", "worldedit-bukkit"]

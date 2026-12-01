@@ -35,6 +35,7 @@ import party.morino.moripautils.common.observability.http.MetricsHttpServer
 import party.morino.moripautils.common.observability.metrics.JvmMetricsCollector
 import party.morino.moripautils.common.observability.metrics.MetricsCollector
 import party.morino.moripautils.common.observability.metrics.MetricsExporter
+import party.morino.moripautils.common.observability.otlp.OtlpMetricsPusher
 import party.morino.moripautils.common.model.config.AnnouncementConfig
 import party.morino.moripautils.common.model.config.DatabaseConfig
 import party.morino.moripautils.common.model.config.DatabaseType
@@ -241,6 +242,11 @@ class MoripaUtils @Inject constructor(
                 e,
             )
             return
+        } finally {
+            // OTLP の送信は HTTP サーバーのバインドに失敗しても動いているので、どちらの場合も知らせる
+            if (get<OtlpMetricsPusher>().isRunning) {
+                logger.info("Metrics are pushed via OTLP to {} every {}s", config.otlp.endpoint, config.otlp.intervalSeconds)
+            }
         }
 
         // ポートに 0 を指定した場合に備えて、実際にバインドされたポートを表示する
@@ -304,7 +310,7 @@ class MoripaUtils @Inject constructor(
      */
     private fun setupKoin(config: MoripaUtilsConfig) {
         val modules = listOf(
-            CommonModule.create(config),
+            CommonModule.create(config, CommonModule.VELOCITY_OTLP_SERVICE_NAME),
             VelocityModule.create(this, server, logger),
         )
         MoripaUtilsKoinContext.start(modules)
