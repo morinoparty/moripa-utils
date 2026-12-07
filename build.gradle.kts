@@ -19,7 +19,7 @@ plugins {
     alias(libs.plugins.dokka)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.spotless)
-    id("dev.detekt") version "2.0.0-alpha.6"
+    id("dev.detekt") version "2.0.0-alpha.7"
 }
 
 val version: String by project
