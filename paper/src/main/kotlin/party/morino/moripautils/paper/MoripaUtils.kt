@@ -37,6 +37,7 @@ import party.morino.moripautils.common.observability.metrics.JvmMetricsCollector
 import party.morino.moripautils.common.observability.metrics.MetricsCollector
 import party.morino.moripautils.common.observability.metrics.MetricsExporter
 import party.morino.moripautils.common.observability.metrics.SampledMetricsCollector
+import party.morino.moripautils.common.observability.otlp.OtlpMetricsPusher
 import party.morino.moripautils.common.schematic.di.SchematicModule
 import party.morino.moripautils.common.storage.ObjectStorage
 import party.morino.moripautils.common.storage.di.StorageModule
@@ -424,7 +425,7 @@ open class MoripaUtils(
     }
 
     /**
-     * コレクターを登録して HTTP サーバーを起動する
+     * コレクターを登録して HTTP サーバーと OTLP の送信 (設定で有効な場合) を起動する
      *
      * ポートのバインドに失敗しても、他のプラグインに影響しないようプラグイン自体は無効化しない。
      *
@@ -440,6 +441,11 @@ open class MoripaUtils(
                 "Failed to bind metrics HTTP server on ${httpConfig.host}:${httpConfig.port} - is the port in use? (${e.message})",
             )
             return
+        } finally {
+            // OTLP の送信は HTTP サーバーのバインドに失敗しても動いているので、どちらの場合も知らせる
+            if (get<OtlpMetricsPusher>().isRunning) {
+                logger.info("Metrics are pushed via OTLP to ${config.otlp.endpoint} every ${config.otlp.intervalSeconds}s")
+            }
         }
         // ポートに 0 を指定した場合は自動選択された実際のポートを表示する
         val port = get<MetricsHttpServer>().port ?: httpConfig.port

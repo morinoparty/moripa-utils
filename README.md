@@ -6,7 +6,7 @@ Paper / Velocity 両対応のマルチモジュール構成になっています
 
 | 機能 | 内容 |
 |------|------|
-| observability | プレイヤー人数やサーバーの TPS などのメトリクスを Prometheus 形式で公開し、Grafana で可視化する |
+| observability | プレイヤー人数やサーバーの TPS などのメトリクスを Prometheus 形式で公開 (または OTLP で送信) し、Grafana で可視化する |
 | ticket | `/ticket` コマンドから運営への問い合わせ (チケット) を送信できる UI (MineAuth 導入時は HTTP API から自分のチケットを参照可能) |
 | world tree | ロビーの世界樹の葉を、サーバーの起動時に月に応じた季節のブロックへ WorldEdit で置き換える (`/mu worldtree` で手動切り替えも可能) |
 
@@ -33,6 +33,7 @@ Paper / Velocity 両対応のマルチモジュール構成になっています
 | `jvm_*` / `process_*` | – | Paper / Velocity | JVM メモリ使用量、GC、スレッド数などのランタイム情報 |
 
 メトリクスは `http://<host>:9225/metrics` (Paper) / `http://<host>:9226/metrics` (Velocity) で公開されます。
+Prometheus から接続できない環境では、`config.conf` の `observability.otlp` で OTLP による送信 (push) も有効にできます。
 導入手順や設定については[ドキュメント](https://utils.plugin.morino.party/docs/observability/getting-started)を参照してください。
 
 ## モジュール構成

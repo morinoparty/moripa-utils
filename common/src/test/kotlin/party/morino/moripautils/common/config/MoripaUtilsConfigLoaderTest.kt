@@ -248,4 +248,32 @@ class MoripaUtilsConfigLoaderTest {
 
         assertThrows(IllegalStateException::class.java) { loader.load() }
     }
+
+    @Test
+    @DisplayName("Parses the otlp block and resolves substitutions")
+    fun parsesOtlpBlock() {
+        val loader = loaderWith(
+            """
+            otlpToken = "from-substitution"
+            observability {
+              otlp {
+                enabled = true
+                endpoint = "https://otel.example.com"
+                token = ${'$'}{otlpToken}
+                resourceAttributes { "deployment.environment.name" = prod }
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val otlp = loader.load().observability.otlp
+
+        assertTrue(otlp.enabled)
+        assertEquals("https://otel.example.com", otlp.endpoint)
+        assertEquals("from-substitution", otlp.token)
+        assertEquals(mapOf("deployment.environment.name" to "prod"), otlp.resourceAttributes)
+        // 省略したキーは既定値
+        assertEquals("http/protobuf", otlp.protocol)
+        assertEquals(30, otlp.intervalSeconds)
+    }
 }

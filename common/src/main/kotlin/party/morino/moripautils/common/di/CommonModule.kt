@@ -15,6 +15,7 @@ import org.koin.dsl.module
 import party.morino.moripautils.common.model.config.MoripaUtilsConfig
 import party.morino.moripautils.common.observability.http.MetricsHttpServer
 import party.morino.moripautils.common.observability.metrics.MetricsExporter
+import party.morino.moripautils.common.observability.otlp.OtlpMetricsPusher
 
 /**
  * Paper / Velocity 共通の Koin モジュールを生成するファクトリ
@@ -24,9 +25,14 @@ object CommonModule {
      * 共通モジュールを生成する
      *
      * @param config 読み込み済みの設定 (プラットフォーム側で MoripaUtilsConfigLoader から取得する)
-     * @return 設定 / レジストリ / HTTP サーバー / エクスポーターをシングルトンとして提供する Koin モジュール
+     * @param defaultOtlpServiceName config.conf の observability.otlp.serviceName が空のときに送る service.name。
+     *   Prometheus の job ラベルになるので、スクレイプ設定の例 (minecraft-paper / minecraft-velocity) に揃える
+     * @return 設定 / レジストリ / HTTP サーバー / OTLP の送信 / エクスポーターをシングルトンとして提供する Koin モジュール
      */
-    fun create(config: MoripaUtilsConfig): Module = module {
+    fun create(
+        config: MoripaUtilsConfig,
+        defaultOtlpServiceName: String = PAPER_OTLP_SERVICE_NAME,
+    ): Module = module {
         // 読み込み済みの設定をそのまま共有する (機能ごとの設定も取り出しやすいように個別にも登録する)
         single { config }
         single { config.observability }
@@ -36,6 +42,13 @@ object CommonModule {
         // すべてのコレクターが登録する共通レジストリ
         single { PrometheusRegistry() }
         single { MetricsHttpServer() }
+        single { OtlpMetricsPusher(defaultOtlpServiceName) }
         single { MetricsExporter() }
     }
+
+    /** Paper の既定の OTLP service.name */
+    const val PAPER_OTLP_SERVICE_NAME: String = "minecraft-paper"
+
+    /** Velocity の既定の OTLP service.name */
+    const val VELOCITY_OTLP_SERVICE_NAME: String = "minecraft-velocity"
 }
