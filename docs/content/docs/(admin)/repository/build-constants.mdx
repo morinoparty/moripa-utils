@@ -13,10 +13,11 @@ description: Gradle が生成するビルド時定数と Velocity の velocity-p
 | 定数 | 値の由来 | 主な用途 |
 |------|---------|---------|
 | `BuildConstants.VERSION` | `gradle.properties` の `version` | Velocity の `@Plugin(version = ...)` |
-| `BuildConstants.KOTLIN_VERSION` | `gradle/libs.versions.toml` の `kotlin` | Paper の `PluginLoader` が解決する `kotlin-stdlib` のバージョン |
+| `BuildConstants.KOTLIN_VERSION` | `gradle/libs.versions.toml` の `kotlin` | ビルドに使った Kotlin のバージョンの参照 |
+| `BuildConstants.AWS_SDK_VERSION` | `gradle/libs.versions.toml` の `awsSdk` | Paper の `MoripaUtilsLoader` が実行時に解決する AWS SDK のバージョン |
 
 `const val` として生成されるため、アノテーション引数のようにコンパイル時定数が必要な場所でもそのまま利用できます。
-Paper の `PluginLoader` はプラグイン本体のクラスがロードされる前に実行されますが、`const val` はコンパイル時にインライン化されるので、`BuildConstants` クラスへの実行時参照は残りません。
+Paper の `PluginLoader` は Kotlin 標準ライブラリを取得する前に実行されるため Java で書いていますが、`const val` は Java からもコンパイル時定数として参照でき、`javac` がインライン化するので、`BuildConstants` クラスへの実行時参照は残りません。
 
 ```kotlin
 // Velocity: @Plugin の version を gradle.properties と連動させる
@@ -27,10 +28,11 @@ Paper の `PluginLoader` はプラグイン本体のクラスがロードされ�
 )
 class MoripaUtils
 
-// Paper: ビルドに使った Kotlin と同じバージョンの stdlib を解決する
-resolver.addDependency(
-    Dependency(DefaultArtifact("org.jetbrains.kotlin:kotlin-stdlib:${BuildConstants.KOTLIN_VERSION}"), null),
-)
+```
+
+```java
+// Paper (MoripaUtilsLoader.java): ビルドに使ったバージョンの AWS SDK を解決する
+new DefaultArtifact("software.amazon.awssdk:" + artifactId + ":" + BuildConstants.AWS_SDK_VERSION)
 ```
 
 ## パッケージ名を変更した場合

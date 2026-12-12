@@ -32,3 +32,13 @@ KDoc の変更を確認したい場合は、ワークフローを手動実行す
 - **アップロード後の検証をしない**: `--s3-no-head` を付けて、アップロードしたファイルごとの HeadObject を省きます。
 - **ドキュメントのページは 1 ページ 1 オブジェクト**: 公開ドメインはディレクトリの URL から `index.html` を解決しないため、各ページの `index.html` は末尾スラッシュのキー (`docs/docs/repository/game-test/`) にだけ置き、`index.html` のキーには置きません。
   Dokka のページは `index.html` を明示してリンクするため、ファイル名のままアップロードします。
+
+## JAR を小さくする設定
+
+Paper 向けの JAR には、`common` / `api` とプラグイン本体のコード、relocate する依存 (Koin、Prometheus クライアント、Typesafe Config と、それを参照する kotlinx-serialization-hocon) だけを同梱します。
+Kotlin 標準ライブラリ、kotlinx、Exposed、cloud などのそのほかの依存は、`paper/build.gradle.kts` の `generatePaperLibraries` タスクが一覧 (`paper-libraries.txt`) を生成し、`MoripaUtilsLoader` がサーバーの起動時に Maven Central のミラーから取得します。
+同梱する条件は `paper/build.gradle.kts` の `isBundled` で変更できます。Maven Central にない依存 (スナップショット版など) や、relocate する依存を追加した場合は条件を追加してください。
+
+`MoripaUtilsLoader` は Kotlin 標準ライブラリを取得する前に実行されるため、Java で書いています。
+Velocity には Paper の `PluginLoader` に相当する仕組みがないため、Velocity 向けの JAR は従来どおり依存を同梱します。
+また、Paper / Velocity とも、実行時に使わない `org.jetbrains:annotations` と cloud のアノテーションプロセッサーを JAR から除外しています。
