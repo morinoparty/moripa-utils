@@ -18,12 +18,13 @@ R2 の料金はオブジェクトの書き込み (PutObject) と読み取り (He
 | `detekt/` | `detekt.html` のみ (sarif / xml / md は含めない) | 常に |
 | `fukurou/` | in-game テストのビューアー。スクリーンショットは `pngquant` で減色する | in-game テストのジョブが完了したとき。サーバーとクライアントのログはテストが失敗したときだけ含める |
 | `junit/` | JUnit の HTML レポート | Gradle のビルドが失敗したか、テストが失敗したとき |
-| `docs/` | ドキュメントサイトと Dokka の API ドキュメント | プルリクエストで `docs/` を変更したとき、または手動実行 (`workflow_dispatch`) のとき |
+| `docs/` | ドキュメントサイト | プルリクエストで `docs/` を変更したとき、または手動実行 (`workflow_dispatch`) のとき |
+| `docs/dokka/` | Dokka の API ドキュメント | プルリクエストで `api/src/main/`、ルートの `build.gradle.kts` (Dokka の設定)、`gradle/libs.versions.toml` (Dokka のバージョン) のいずれかを変更したとき、または手動実行のとき |
 
-Dokka の API ドキュメントの内容は Kotlin のソースから作られますが、ドキュメントサイトと一緒にビルドするため、`docs/` を変更していないプルリクエストではプレビューされません。
-KDoc の変更を確認したい場合は、ワークフローを手動実行するか、ローカルで `./gradlew dokkaGenerate` を実行してください。
+Dokka の出力は数百ファイルになるため、外部プラグインが使う公開 API (`api` モジュール) が変わったときだけプレビューします。
+`common` / `paper` / `velocity` の KDoc の変更を確認したい場合は、ワークフローを手動実行するか、ローカルで `./gradlew dokkaGenerate` を実行してください。
 
-アップロードしなかったものは、PR コメントの表にリンクの代わりに理由 (`No changes in docs/`、`All passed`) が表示されます。
+アップロードしなかったものは、PR コメントの表にリンクの代わりに理由 (`No changes in docs/`、`No changes in api/`、`All passed`) が表示されます。
 各実行でアップロードしたオブジェクト数とバイト数は、PR コメントの「Upload Summary」と `upload-s3` ジョブのサマリーに表で表示されます。
 
 ## リクエスト数を抑える工夫
