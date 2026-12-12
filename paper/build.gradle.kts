@@ -42,7 +42,7 @@ dependencies {
     compileOnly(libs.husksync.common)
     // HuskSync の RedisManager の親の型を解決するためだけに使う (実行時は HuskSync 側のクラスを使う)
     compileOnly(libs.lettuce.core) { isTransitive = false }
-    // S3 互換ストレージのクライアント。JAR に同梱せず、MoripaUtilsLoader が実行時に解決する
+    // S3 互換ストレージのクライアント。JAR に同梱せず、MoripaUtilsLoader が実行時に解決する (runtimeClasspath に含めず、ローダーに直接書く)
     compileOnly(libs.bundles.storage)
     implementation(libs.bundles.coroutines.bukkit)
 
@@ -61,6 +61,59 @@ dependencies {
     testImplementation(libs.prometheus.textformats)
 }
 
+// JAR に同梱する依存。これ以外の runtimeClasspath の外部依存は MoripaUtilsLoader が実行時に Paper に取得させる
+fun isBundled(
+    group: String,
+    module: String,
+    version: String,
+): Boolean =
+    // common / api モジュール
+    group == "party.morino" ||
+        // スナップショット版は Paper が参照する Maven Central のミラーにない
+        version.endsWith("-SNAPSHOT") ||
+        // shadowJar で relocate する依存は、移動後のパッケージ名で参照するため同梱する
+        group == "io.insert-koin" ||
+        group == "io.prometheus" ||
+        group == "com.typesafe" ||
+        // Typesafe Config (relocate する) を参照するため、HOCON のフォーマットも一緒に同梱して参照先を書き換える
+        (group == "org.jetbrains.kotlinx" && module == "kotlinx-serialization-hocon")
+
+// 同梱も取得もしない依存
+fun isProvided(
+    group: String,
+    module: String,
+): Boolean =
+    // SQLite の JDBC ドライバーは Paper 本体に同梱されているものを使う (下の shadowJar を参照)
+    group == "org.xerial" ||
+        // @NotNull などのアノテーションは実行時に使わない
+        (group == "org.jetbrains" && module == "annotations")
+
+// runtimeClasspath のうち同梱しない外部依存 (KMP は解決済みの -jvm アーティファクトになる)
+val runtimeLibraries =
+    configurations.runtimeClasspath.map { configuration ->
+        configuration.incoming.artifacts.artifacts
+            .mapNotNull { it.id.componentIdentifier as? ModuleComponentIdentifier }
+            .filterNot { isBundled(it.group, it.module, it.version) || isProvided(it.group, it.module) }
+            .map { "${it.group}:${it.module}:${it.version}" }
+            .distinct()
+    }
+
+// MoripaUtilsLoader が読み込むライブラリ一覧をリソースとして生成する
+val generatePaperLibraries by tasks.registering {
+    val libraries = runtimeLibraries
+    val outputDirectory = layout.buildDirectory.dir("generated/paper-libraries")
+    // 依存が変わったときだけ再生成されるようにする
+    inputs.property("libraries", libraries)
+    outputs.dir(outputDirectory)
+    doLast {
+        outputDirectory.get().file("paper-libraries.txt").asFile.writeText(libraries.get().joinToString("\n"))
+    }
+}
+
+sourceSets.main {
+    resources.srcDir(generatePaperLibraries)
+}
+
 tasks {
     build {
         dependsOn("shadowJar")
@@ -76,12 +129,12 @@ tasks {
         // プラグインのクラスローダーは親 (サーバー) を優先するため、同梱しても使われない。
         // 約 13MB のネイティブライブラリを JAR に含めないよう除外し、実行時はサーバー同梱のドライバーを使う。
         // (org.sqlite はネイティブライブラリのパスをパッケージ名から求めるため、relocate で新しい版を使うこともできない)
+        // そのほかの外部依存 (Kotlin 標準ライブラリ、kotlinx、Exposed、cloud など) は MoripaUtilsLoader が実行時に取得するので同梱しない
+        // (isBundled / isProvided を参照)
         dependencies {
-            exclude(dependency("org.xerial:sqlite-jdbc:.*"))
-            // @NotNull などのアノテーションは実行時に使わない
-            exclude(dependency("org.jetbrains:annotations:.*"))
+            exclude { !isBundled(it.moduleGroup, it.moduleName, it.moduleVersion) }
         }
-        // Exposed の JDBC 接続自動登録 (META-INF/services) を JAR 内で結合して失わないようにする
+        // 同梱する依存の META-INF/services を JAR 内で結合して失わないようにする
         mergeServiceFiles()
         // 依存ライブラリのライセンスファイルが JAR 直下で重複しないよう除外する
         exclude("META-INF/LICENSE", "META-INF/NOTICE")

@@ -12,7 +12,7 @@ description: Paper サーバーへの導入、設定ファイル、メトリク�
 
 Paper 用の JAR を [GitHub Releases](https://github.com/morinoparty/moripa-utils/releases) からダウンロードし、サーバーの `plugins/` ディレクトリに配置してからサーバーを起動します。
 
-プラグインは Paper のプラグインローダー (`PluginLoader`) を利用しており、初回起動時にビルドと同じバージョンの Kotlin 標準ライブラリを Maven リポジトリ (`repo.papermc.io`) から自動的に解決します。
+プラグインは Paper のプラグインローダー (`PluginLoader`) を利用しており、初回起動時に Kotlin 標準ライブラリ、kotlinx、Exposed、cloud、AWS SDK などの依存ライブラリを Maven Central のミラーから自動的に解決します (JAR にはこれらを同梱していません)。
 そのため、初回起動時はサーバーからインターネットへ接続できる必要があります。
 ダウンロードされたライブラリは Paper がキャッシュするため、2 回目以降の起動ではネットワーク接続は不要です。
 

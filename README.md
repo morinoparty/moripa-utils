@@ -127,7 +127,8 @@ task docs
 | 定数 | 値の由来 | 主な用途 |
 |------|---------|---------|
 | `BuildConstants.VERSION` | `gradle.properties` の `version` | Velocity の `@Plugin(version = ...)` |
-| `BuildConstants.KOTLIN_VERSION` | `gradle/libs.versions.toml` の `kotlin` | Paper の `PluginLoader` が解決する `kotlin-stdlib` のバージョン |
+| `BuildConstants.KOTLIN_VERSION` | `gradle/libs.versions.toml` の `kotlin` | ビルドに使った Kotlin のバージョンの参照 |
+| `BuildConstants.AWS_SDK_VERSION` | `gradle/libs.versions.toml` の `awsSdk` | Paper の `MoripaUtilsLoader` が実行時に解決する AWS SDK のバージョン |
 
 Velocity モジュールでは kapt で `@Plugin` を処理して `velocity-plugin.json` を生成しています。
 
