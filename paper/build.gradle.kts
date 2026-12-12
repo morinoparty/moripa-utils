@@ -256,6 +256,11 @@ sourceSets.main {
                     description = "Allows restoring only advancements from a HuskSync snapshot with /mu advancement restore"
                     default = Permission.Default.OP
                 }
+                // MineAuth の HTTP API で任意のプレイヤーのプレイ時間を閲覧するスタッフ向けの権限
+                register("moripautils.playtime.staff") {
+                    description = "Allows viewing any player's playtime through the MineAuth HTTP API"
+                    default = Permission.Default.OP
+                }
                 // チケットの閲覧や対応、新しいチケットなどの通知の受け取りを行うスタッフ向けの権限
                 register("moripautils.ticket.staff") {
                     description = "Allows viewing and handling tickets, and receives ticket notifications"

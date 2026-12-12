@@ -22,7 +22,7 @@ sqlite = "3.54.1.0"
 mysql = "26.10.0"
 # PostgreSQL の JDBC ドライバー。Paper では MoripaUtilsLoader が実行時に取得し、Velocity では JAR に同梱する
 postgresql = "42.7.15"
-# データベースのテストを PostgreSQL のコンテナでも実行する (Docker が無い環境ではスキップする)
+# データベースのテストを PostgreSQL / MySQL のコンテナでも実行する (Docker が無い環境ではスキップする)
 testcontainers = "2.0.5"
 mineauth = "0.7.1"
 # S3 互換ストレージのクライアント。JAR に同梱せず、Paper の PluginLoader で実行時に解決する
@@ -92,6 +92,7 @@ lettuce-core = { group = "io.lettuce", name = "lettuce-core", version.ref = "let
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 mock-bukkit = { group = "org.mockbukkit.mockbukkit", name = "mockbukkit-v26.3", version.ref = "mockBukkit" }
 testcontainers-postgresql = { group = "org.testcontainers", name = "testcontainers-postgresql", version.ref = "testcontainers" }
+testcontainers-mysql = { group = "org.testcontainers", name = "testcontainers-mysql", version.ref = "testcontainers" }
 testcontainers-junit-jupiter = { group = "org.testcontainers", name = "testcontainers-junit-jupiter", version.ref = "testcontainers" }
 junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }

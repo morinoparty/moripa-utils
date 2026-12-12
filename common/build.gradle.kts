@@ -44,6 +44,9 @@ dependencies {
     testImplementation(libs.koin.core)
     // データベースのテストを PostgreSQL のコンテナでも実行する
     testImplementation(libs.bundles.testcontainers.postgresql)
+    // playtime の upsert (ON DUPLICATE KEY UPDATE) を MySQL のコンテナでも確かめる
+    testImplementation(libs.testcontainers.mysql)
+    testRuntimeOnly(libs.mysql.connector)
 }
 
 tasks.test {

@@ -1,0 +1,116 @@
+---
+title: プレイ時間
+description: プレイヤーごとのプレイ時間を 5 分単位で記録し、GitHub の草のようなグラフ用に提供する機能
+icon: CalendarDays
+---
+
+# プレイ時間
+
+プレイ時間の記録は、プレイヤーがサーバーに接続していた時間を 5 分単位で記録する機能です。
+記録したデータは、GitHub のコントリビューショングラフのようなグリッド (1 マス = 2 時間) を描くために、[公開 API](#公開-api) と [MineAuth の HTTP API](#mineauth-の-http-api) から取得できます。
+グリッドの描画は Web 側で行い、このプラグインはデータだけを提供します。
+この機能は Paper でのみ動作し、デフォルトで有効です。
+
+## 記録の仕組み
+
+時間を 5 分ごとの「窓」に区切り、プレイヤーが一瞬でも接続していた窓を 5 分のプレイとして数えます。
+
+- プレイヤーの参加時と、5 分の窓が切り替わるたびに、オンラインのプレイヤーの窓を記録します。
+- 退出時には何も書き込みません。サーバーが停止しても失われるのは記録中の窓だけで、修復が必要なセッションも残りません。
+- データベースへの書き込みは、プレイヤー 1 人につき 5 分に 1 回までです。
+- 窓は 2 時間ごとの「ブロック」にまとめて保存されます。ブロックは日本時間 (JST) の 0:00、2:00、…、22:00 から始まり、1 日はちょうど 12 ブロックです。
+
+サーバーは `config.conf` の `server` で区別されます。
+同じデータベースを複数のサーバーで共有する場合は、サーバーごとに異なる `server` を設定してください。
+データベースには MySQL または PostgreSQL を使用すると、複数のサーバーのプレイ時間をまとめて扱えます。
+
+## 設定
+
+```text
+playtime {
+    enabled = true
+}
+```
+
+| キー | デフォルト | 説明 |
+|------|-----------|------|
+| `playtime.enabled` | `true` | プレイ時間を記録するかどうかです。`false` にすると記録も公開 API も無効になり、テーブルも作成されません。 |
+
+## 保存されるデータ
+
+プレイ時間は、[データベース](/docs/database) の `playtime_blocks` テーブルに、プレイヤー・サーバー・ブロックごとに 1 行で保存されます。
+プレイしなかったブロックの行は作成されません。データは削除されず、期限なく保持されます。
+
+| 列 | 説明 |
+|----|------|
+| `player_uuid` | プレイヤーの UUID です。 |
+| `server_id` | `config.conf` の `server` の値です。 |
+| `block_start` | ブロックの開始時刻 (UTC のエポック秒) です。 |
+| `windows` | 接続していた 5 分の窓を表す 24 ビットのビットマップです。ビット 0 がブロックの最初の 5 分です。 |
+
+## 集計の方法
+
+- ブロックごとのプレイ時間は、接続していた窓の数 × 5 分 (0 〜 120 分) です。
+- 日ごとのプレイ時間は、日本時間のその日の 12 ブロックの合計 (0 〜 1440 分) です。
+- 複数のサーバーを合わせる場合は窓ごとにまとめるため、同時に複数のサーバーに接続していた時間を二重に数えません。
+- プレイ時間が 0 のブロックや日は結果に含まれません。
+
+## 公開 API
+
+`MoripaUtilsPaperAPI.getInstance().playtime` から、プレイ時間を取得できます。
+`serverId` に `null` を指定すると、すべてのサーバーを合わせたプレイ時間を返します。
+公開 API では期間の長さに上限はありません。
+
+| メソッド | 説明 |
+|---------|------|
+| `getBlocks(playerUuid, from, to, serverId)` | `from` 以降 `to` より前に始まるブロックごとのプレイ時間 (`PlaytimeBlock`) を返します。 |
+| `getDailyTotals(playerUuid, from, to, serverId)` | `from` から `to` まで (両端を含む、日本時間) の日ごとのプレイ時間 (`DailyPlaytime`) を返します。 |
+
+```kotlin
+val playtime = MoripaUtilsPaperAPI.getInstance().playtime
+val today = LocalDate.now(ZoneId.of("Asia/Tokyo"))
+playtime.getDailyTotals(player.uniqueId, today.minusDays(6), today, null).thenAccept { days ->
+    // days は日付の昇順に並んだ DailyPlaytime (date, minutes) のリスト
+}
+```
+
+playtime 機能が無効な場合は `IllegalStateException` で、期間の終わりが始まりより前の場合は `IllegalArgumentException` で完了します。
+
+## MineAuth の HTTP API
+
+[MineAuth](https://github.com/morinoparty/MineAuth) が導入されている場合、プレイ時間を取得する HTTP API が `/api/v1/plugins/moripautils` 配下に登録されます。
+
+| メソッド | パス | 呼び出せるトークン | 必要な権限 | 説明 |
+|---------|------|------------------|-----------|------|
+| `GET` | `/me/playtime` | ユーザー | なし | 認証したプレイヤー自身のプレイ時間を取得します。 |
+| `GET` | `/players/{uuid}/playtime` | ユーザー / サービス | `moripautils.playtime.staff` | 指定したプレイヤーのプレイ時間を取得します。 |
+
+権限はユーザートークンに対してのみ確認されます。サービストークンは権限の確認の対象外です。
+`moripautils.playtime.staff` のデフォルトは OP です。
+
+| クエリ | 説明 |
+|-------|------|
+| `from` | 最初の日 (`yyyy-MM-dd`、日本時間、含む) です。省略時は `to` の 364 日前です。 |
+| `to` | 最後の日 (`yyyy-MM-dd`、日本時間、含む) です。省略時は今日です。 |
+| `server` | 絞り込むサーバー (`config.conf` の `server`) です。省略時はすべてのサーバーを合わせます。 |
+| `granularity` | `block` (2 時間ごと、デフォルト) または `day` (日ごと) です。 |
+
+1 回のリクエストで取得できる期間は、両端を含めて 366 日までです。
+それより長い期間や、日付の形式が不正な場合、`from` が `to` より後の場合、不明な `granularity` を指定した場合は `400 Bad Request` になります。
+
+```json
+{
+  "playerUuid": "0ccac2d8-368e-5229-9d9b-80455c5ed79c",
+  "server": null,
+  "from": "2026-12-12",
+  "to": "2026-12-13",
+  "granularity": "block",
+  "totalMinutes": 35,
+  "entries": [
+    { "start": "2026-12-12T13:00:00Z", "minutes": 25 },
+    { "start": "2026-12-12T15:00:00Z", "minutes": 10 }
+  ]
+}
+```
+
+`entries` の `start` は、`granularity=block` ではブロックの開始時刻 (UTC の ISO-8601 形式)、`granularity=day` では日本時間の日付 (`yyyy-MM-dd`) です。
