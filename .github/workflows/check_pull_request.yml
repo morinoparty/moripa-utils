@@ -27,8 +27,10 @@ jobs:
           java-version: '25'
 
       # Gradle キャッシュの設定（setup-gradle を使用、より効率的）
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
+          # Gradle の Terms of Use に同意して enhanced キャッシュを使う: https://gradle.com/legal/terms-of-use/
+          cache-provider: enhanced
           cache-read-only: true  # PR では読み取り専用
 
       - name: Change wrapper permissions

@@ -87,8 +87,10 @@ jobs:
           java-version: '25'
 
       # Gradle キャッシュの設定（setup-gradle を使用）
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
+          # Gradle の Terms of Use に同意して enhanced キャッシュを使う: https://gradle.com/legal/terms-of-use/
+          cache-provider: enhanced
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Change wrapper permissions
@@ -165,9 +167,11 @@ jobs:
           java-version: '25'
 
       # Gradle キャッシュの設定（Dokka 生成用）
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         if: ${{ needs.setup.outputs.dokka == 'true' }}
         with:
+          # Gradle の Terms of Use に同意して enhanced キャッシュを使う: https://gradle.com/legal/terms-of-use/
+          cache-provider: enhanced
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -277,8 +281,10 @@ jobs:
           distribution: 'temurin'
           java-version: '25'
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
+          # Gradle の Terms of Use に同意して enhanced キャッシュを使う: https://gradle.com/legal/terms-of-use/
+          cache-provider: enhanced
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # Xvfb・xdotool・xmodmap・Mesa/lavapipe を入れ、PortableMC とアセットのキャッシュを戻す。
