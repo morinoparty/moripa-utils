@@ -274,16 +274,21 @@ class MoripaUtils @Inject constructor(
     /**
      * ticket の公開 API (MoripaUtilsAPI.ticket) が使うサービスとデータベースを読み込む
      *
-     * Paper のサーバーと同じチケットを扱えるよう、共有データベース (MySQL) を使う場合だけ有効にする。
+     * Paper のサーバーと同じチケットを扱えるよう、共有データベース (MySQL / PostgreSQL) を使う場合だけ有効にする。
      * SQLite は Paper のサーバーごとのファイルのため、Velocity からは扱わない。
      * 接続は最初のチケット操作時に I/O スレッドで行う。
      *
      * @param databaseConfig 共有データベースの設定
      */
     private fun startTicket(databaseConfig: DatabaseConfig) {
-        if (databaseConfig.type != DatabaseType.MYSQL) {
-            logger.info("Ticket API is disabled because database.type is not mysql")
-            return
+        // 接続先のホストはログに出すためだけに使う (SQLite は Paper のサーバーごとのファイルなので扱わない)
+        val host = when (databaseConfig.type) {
+            DatabaseType.MYSQL -> databaseConfig.mysql.host
+            DatabaseType.POSTGRESQL -> databaseConfig.postgresql.host
+            DatabaseType.SQLITE -> {
+                logger.info("Ticket API is disabled because database.type is sqlite (use mysql or postgresql)")
+                return
+            }
         }
         MoripaUtilsKoinContext.loadModules(
             listOf(
@@ -292,7 +297,7 @@ class MoripaUtils @Inject constructor(
                 TicketModule.create(java.util.logging.Logger.getLogger(TICKET_LOGGER_NAME)),
             ),
         )
-        logger.info("Ticket API is enabled (database: {})", databaseConfig.mysql.host)
+        logger.info("Ticket API is enabled (database: {} on {})", databaseConfig.type.name.lowercase(), host)
     }
 
     /**

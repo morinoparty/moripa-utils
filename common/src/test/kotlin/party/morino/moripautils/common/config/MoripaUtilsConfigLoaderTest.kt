@@ -118,6 +118,31 @@ class MoripaUtilsConfigLoaderTest {
     }
 
     @Test
+    @DisplayName("Parses PostgreSQL database settings")
+    fun parsesPostgresqlDatabase() {
+        val loader = loaderWith(
+            """
+            database {
+              type = postgresql
+              postgresql {
+                host = pg.example.com
+                user = moripa
+                password = secret
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val database = loader.load().database
+
+        // 省略したポートとスキーマは PostgreSQL の既定値 (5432 / public) になる
+        assertEquals(DatabaseType.POSTGRESQL, database.type)
+        assertEquals("pg.example.com", database.postgresql.host)
+        assertEquals(5432, database.postgresql.port)
+        assertEquals("public", database.postgresql.schema)
+    }
+
+    @Test
     @DisplayName("Parses S3 compatible storage settings")
     fun parsesStorage() {
         val loader = loaderWith(

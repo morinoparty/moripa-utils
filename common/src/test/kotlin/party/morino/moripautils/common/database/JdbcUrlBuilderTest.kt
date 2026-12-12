@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test
 import party.morino.moripautils.common.model.config.DatabaseConfig
 import party.morino.moripautils.common.model.config.DatabaseType
 import party.morino.moripautils.common.model.config.MysqlConfig
+import party.morino.moripautils.common.model.config.PostgresqlConfig
 import party.morino.moripautils.common.model.config.SqliteConfig
 import java.nio.file.Path
 
@@ -42,5 +43,23 @@ class JdbcUrlBuilderTest {
         // プロパティの値に含まれる & は URL を壊さないようにエンコードされる
         assertEquals("jdbc:mysql://db:3307/moripa?sslMode=DISABLED&a=b%26c", JdbcUrlBuilder.build(withProperties, dataDirectory))
         assertEquals("jdbc:mysql://db:3307/moripa", JdbcUrlBuilder.build(withoutProperties, dataDirectory))
+    }
+
+    @Test
+    @DisplayName("Builds a PostgreSQL URL with the schema as currentSchema")
+    fun buildsPostgresqlUrl() {
+        val postgresql = PostgresqlConfig(
+            host = "db",
+            database = "moripa",
+            schema = "moripa_utils",
+            properties = mapOf("sslmode" to "require", "currentSchema" to "ignored"),
+        )
+        val config = DatabaseConfig(type = DatabaseType.POSTGRESQL, postgresql = postgresql)
+
+        // スキーマは先頭に置かれ、properties に同じキーがあっても schema の値が使われる
+        assertEquals(
+            "jdbc:postgresql://db:5432/moripa?currentSchema=moripa_utils&sslmode=require",
+            JdbcUrlBuilder.build(config, dataDirectory),
+        )
     }
 }

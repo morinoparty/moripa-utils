@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
 /**
  * 接続するデータベースの種類
  *
- * config.conf には小文字の名前 (sqlite / mysql) で記述する。
+ * config.conf には小文字の名前 (sqlite / mysql / postgresql) で記述する。
  */
 @Serializable
 enum class DatabaseType {
@@ -26,4 +26,8 @@ enum class DatabaseType {
     /** 外部の MySQL サーバー (複数の Paper サーバーで同じデータを共有できる) */
     @SerialName("mysql")
     MYSQL,
+
+    /** 外部の PostgreSQL サーバー (MySQL と同じく、複数の Paper サーバーで同じデータを共有できる) */
+    @SerialName("postgresql")
+    POSTGRESQL,
 }

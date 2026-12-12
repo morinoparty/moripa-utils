@@ -15,13 +15,13 @@ import kotlinx.serialization.Serializable
  * MoripaUtils 全体の設定 (プラグインのデータフォルダにある config.conf に対応する)
  *
  * Paper / Velocity で同じ形を使う。Velocity ではストレージを使わないため [storage] は無視され、
- * [ticket] / [database] はチケットの公開 API (MySQL を使う場合のみ) に使われる。
+ * [ticket] / [database] はチケットの公開 API (MySQL / PostgreSQL を使う場合のみ) に使われる。
  * お知らせは Velocity 専用のため、Paper では [announcement] は無視される。
  * 世界樹は Paper 専用のため、Velocity では [worldTree] は無視される。
  *
  * @property server このサーバーを識別する文字列 (例: main, lobby)。メトリクスのラベルやチケットの送信元として使う。
  *   英数字 / ハイフン / アンダースコアのみ使用できる
- * @property database 各機能が共有するデータベース (SQLite / MySQL) の設定
+ * @property database 各機能が共有するデータベース (SQLite / MySQL / PostgreSQL) の設定
  * @property storage 各機能が共有するオブジェクトストレージ (S3 互換) の設定
  * @property observability メトリクス公開 (observability 機能) の設定
  * @property ticket お問い合わせ (ticket 機能) の設定

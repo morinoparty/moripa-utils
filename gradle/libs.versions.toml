@@ -20,6 +20,10 @@ exposed = "1.6.1"
 sqlite = "3.54.1.0"
 # Velocity で共有データベース (MySQL) に接続するための JDBC ドライバー。Paper では本体同梱のものを使う
 mysql = "26.10.0"
+# PostgreSQL の JDBC ドライバー。Paper では MoripaUtilsLoader が実行時に取得し、Velocity では JAR に同梱する
+postgresql = "42.7.15"
+# データベースのテストを PostgreSQL のコンテナでも実行する (Docker が無い環境ではスキップする)
+testcontainers = "2.0.5"
 mineauth = "0.7.1"
 # S3 互換ストレージのクライアント。JAR に同梱せず、Paper の PluginLoader で実行時に解決する
 awsSdk = "2.59.16"
@@ -68,6 +72,7 @@ exposed-jdbc = { group = "org.jetbrains.exposed", name = "exposed-jdbc", version
 exposed-java-time = { group = "org.jetbrains.exposed", name = "exposed-java-time", version.ref = "exposed" }
 sqlite = { group = "org.xerial", name = "sqlite-jdbc", version.ref = "sqlite" }
 mysql-connector = { group = "com.mysql", name = "mysql-connector-j", version.ref = "mysql" }
+postgresql = { group = "org.postgresql", name = "postgresql", version.ref = "postgresql" }
 
 # MineAuth の公開 API (Web からのチケット操作などで連携する。実行時は MineAuth プラグイン側のクラスを使う)
 mineauth-api = { group = "party.morino", name = "mineauth-api", version.ref = "mineauth" }
@@ -86,6 +91,8 @@ lettuce-core = { group = "io.lettuce", name = "lettuce-core", version.ref = "let
 
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 mock-bukkit = { group = "org.mockbukkit.mockbukkit", name = "mockbukkit-v26.3", version.ref = "mockBukkit" }
+testcontainers-postgresql = { group = "org.testcontainers", name = "testcontainers-postgresql", version.ref = "testcontainers" }
+testcontainers-junit-jupiter = { group = "org.testcontainers", name = "testcontainers-junit-jupiter", version.ref = "testcontainers" }
 junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
 koin-test = { group = "io.insert-koin", name = "koin-test", version.ref = "koin" }
@@ -110,6 +117,7 @@ coroutines-bukkit = ["mccoroutine-bukkit-api", "mccoroutine-bukkit-core", "kotli
 coroutines-velocity = ["mccoroutine-velocity-api", "mccoroutine-velocity-core", "kotlinx-coroutines-core"]
 junit-jupiter = ["junit-jupiter", "junit-platform-launcher"]
 koin-test = ["koin-test", "koin-test-junit5"]
+testcontainers-postgresql = ["testcontainers-postgresql", "testcontainers-junit-jupiter"]
 config = ["kotlinx-serialization-hocon", "typesafe-config"]
 database = ["exposed-core", "exposed-jdbc", "exposed-java-time", "sqlite"]
 prometheus = ["prometheus-core", "prometheus-httpserver", "prometheus-jvm"]

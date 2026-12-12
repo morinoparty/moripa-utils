@@ -29,7 +29,7 @@ import java.util.logging.Logger
 /**
  * ticket 機能の Koin モジュールを生成するファクトリ
  *
- * Paper では ticket 機能が有効な場合に、Velocity では ticket 機能が有効で MySQL を使う場合に読み込む。
+ * Paper では ticket 機能が有効な場合に、Velocity では ticket 機能が有効で MySQL / PostgreSQL を使う場合に読み込む。
  * チケットは共有データベースに保存するため、[party.morino.moripautils.common.database.di.DatabaseModule] と一緒に読み込む。
  */
 object TicketModule {

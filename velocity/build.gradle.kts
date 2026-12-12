@@ -38,6 +38,8 @@ dependencies {
     compileOnly(libs.bundles.coroutines.velocity)
     // ticket の公開 API が共有データベース (MySQL) に接続するための JDBC ドライバー (Velocity 本体には同梱されていない)
     implementation(libs.mysql.connector)
+    // PostgreSQL を使う場合の JDBC ドライバー (Velocity 本体には同梱されていない)
+    implementation(libs.postgresql)
 
     // JARにバンドル
     implementation(libs.koin.core)
@@ -72,10 +74,14 @@ tasks {
         // Typesafe Config も他プラグインが同梱していることがあるため移動する
         relocate("com.typesafe.config", "party.morino.moripautils.libs.com.typesafe.config")
         mergeServiceFiles()
+        // Shadow 9 は既定 (EXCLUDE) では重複したファイルを結合の前に捨ててしまい、
+        // META-INF/services/java.sql.Driver が最初の 1 つ (MySQL) だけになる。INCLUDE にして結合させる
+        // (結合されないファイルの重複は JAR に出力されないことを確認済み)
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
         // 依存ライブラリのライセンスファイルが JAR 直下で重複しないよう除外する
         exclude("META-INF/LICENSE", "META-INF/NOTICE")
         dependencies {
-            // Velocity の ticket の公開 API は MySQL にだけ接続するため、SQLite (ネイティブ込みで十数 MB) は同梱しない
+            // Velocity の ticket の公開 API は MySQL / PostgreSQL にだけ接続するため、SQLite (ネイティブ込みで十数 MB) は同梱しない
             // (Exposed と、Exposed が依存する kotlin-reflect は同梱する)
             exclude(dependency("org.xerial:sqlite-jdbc:.*"))
             // @NotNull などのアノテーションは実行時に使わない
@@ -98,6 +104,8 @@ tasks {
             exclude(dependency("org.jetbrains.exposed:.*:.*"))
             // MySQL の JDBC ドライバーは java.sql.Driver を ServiceLoader で、内部の実装をクラス名で読み込む
             exclude(dependency("com.mysql:mysql-connector-j:.*"))
+            // PostgreSQL の JDBC ドライバーも java.sql.Driver を ServiceLoader で、認証方式などの実装をクラス名で読み込む
+            exclude(dependency("org.postgresql:postgresql:.*"))
             // kotlinx.serialization は実行時に型からシリアライザーを探すとき、Companion をリフレクションで読み込む
             exclude(dependency("org.jetbrains.kotlinx:kotlinx-serialization-.*:.*"))
         }

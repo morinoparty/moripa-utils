@@ -25,6 +25,8 @@ dependencies {
     implementation(libs.bundles.config)
     // チケット機能の永続化 (Exposed + SQLite)。Paper の JAR に同梱する
     implementation(libs.bundles.database)
+    // PostgreSQL の JDBC ドライバー。コードからは参照せず、Paper では MoripaUtilsLoader が実行時に取得し、Velocity では JAR に同梱する
+    runtimeOnly(libs.postgresql)
     // Exposed が依存する kotlin-reflect を、ビルドに使う Kotlin と同じバージョンに揃える
     implementation(kotlin("reflect"))
 
@@ -40,6 +42,8 @@ dependencies {
     // スクレイプ結果をテキスト形式で検証するために使う
     testImplementation(libs.prometheus.textformats)
     testImplementation(libs.koin.core)
+    // データベースのテストを PostgreSQL のコンテナでも実行する
+    testImplementation(libs.bundles.testcontainers.postgresql)
 }
 
 tasks.test {
