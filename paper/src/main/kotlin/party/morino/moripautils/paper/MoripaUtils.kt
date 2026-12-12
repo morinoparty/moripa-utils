@@ -18,7 +18,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
-import org.incendo.cloud.paper.PaperCommandManager
+import org.incendo.cloud.CommandManager
 import org.koin.core.component.get
 import party.morino.moripautils.common.MoripaUtilsCommon
 import party.morino.moripautils.common.config.MoripaUtilsConfigLoader
@@ -45,6 +45,7 @@ import party.morino.moripautils.common.ticket.api.TicketApiScope
 import party.morino.moripautils.common.ticket.di.TicketModule
 import party.morino.moripautils.api.MoripaUtilsAPI
 import party.morino.moripautils.paper.api.PaperMoripaUtilsAPI
+import party.morino.moripautils.paper.command.MoripaUtilsCommands
 import party.morino.moripautils.paper.di.PaperModule
 import party.morino.moripautils.paper.observability.metrics.ChunkEventListener
 import party.morino.moripautils.paper.observability.metrics.MetricsSampler
@@ -73,16 +74,30 @@ import java.util.logging.Level
  * world tree 機能が有効な場合は、/mu worldtree が使うサービスを読み込み、サーバーの起動時だけ世界樹を現在の月の季節にする。
  * /mu reload ([reload]) では、各機能を停止してから新しい設定で Koin コンテナごと作り直す。
  *
- * @property commandManager ブートストラップ段階で生成した Cloud のコマンドマネージャー。
- *   MockBukkit のテストなどブートストラッパーを経由せずに生成された場合は null
- * @property ticketCommandRegistered ブートストラップ段階で /ticket を登録したかどうか
- *   (再読み込みで ticket 機能を有効にしてもコマンドは増えないため、再起動が必要かの判定に使う)
+ * @param commandManager ブートストラップ段階で生成した Cloud のコマンドマネージャー。
+ *   MockBukkit のテストなどブートストラッパーを経由せずに生成された場合や、[registerCommandsOnEnable] の場合は null
+ * @param ticketCommandRegistered ブートストラップ段階で /ticket を登録したかどうか
+ * @property registerCommandsOnEnable 有効化時に Bukkit のコマンドマップへコマンドを登録するかどうか
+ *   (Cloud の Brigadier 連携を使えないサーバーでブートストラッパーが true にする。[MoripaUtilsCommands] を参照)
  */
 open class MoripaUtils(
-    val commandManager: PaperCommandManager<CommandSourceStack>? = null,
-    private val ticketCommandRegistered: Boolean = false,
+    commandManager: CommandManager<CommandSourceStack>? = null,
+    ticketCommandRegistered: Boolean = false,
+    private val registerCommandsOnEnable: Boolean = false,
 ) : SuspendingJavaPlugin(),
     MoripaUtilsKoinComponent {
+
+    /**
+     * Cloud のコマンドマネージャー
+     *
+     * ブートストラップ段階で生成したもの、または [registerCommandsOnEnable] のときに有効化時に生成したもの。
+     * どちらでもない場合 (MockBukkit のテストなど) は null。
+     */
+    var commandManager: CommandManager<CommandSourceStack>? = commandManager
+        private set
+
+    /** /ticket を登録したかどうか (再読み込みで ticket 機能を有効にしてもコマンドは増えないため、再起動が必要かの判定に使う) */
+    private var ticketCommandRegistered: Boolean = ticketCommandRegistered
 
     /** 再読み込みの同時実行を防ぐロック (/mu reload が連打されても 1 回ずつ処理する) */
     private val reloadMutex = Mutex()
@@ -104,6 +119,12 @@ open class MoripaUtils(
 
     override suspend fun onEnableAsync() {
         val config = loadConfig()
+        if (registerCommandsOnEnable) {
+            // Bukkit のコマンドマップへの登録はメインスレッドで行う (onEnableAsync は最初の中断までメインスレッドで動く)
+            val manager = MoripaUtilsCommands.createLegacyManager(this)
+            commandManager = manager
+            ticketCommandRegistered = MoripaUtilsCommands.registerAll(manager, ticketEnabled = config.ticket.enabled)
+        }
         setupKoin(config)
         MoripaUtilsCommon.init()
         startFeatures(config)
@@ -161,7 +182,7 @@ open class MoripaUtils(
             }
             logger.info("Reloaded ${MoripaUtilsConfigLoader.CONFIG_FILE_NAME}")
 
-            // /ticket はブートストラップ段階でしか登録できない
+            // /ticket は起動時 (ブートストラップ段階、または代替の登録では有効化時) にしか登録できない
             val restartRequired = config.ticket.enabled && !ticketCommandRegistered
             if (restartRequired) {
                 logger.warning("Ticket was enabled by reload, but /ticket is not registered until the server restarts")

@@ -10,9 +10,9 @@
 package party.morino.moripautils.paper.schematic.command
 
 import io.papermc.paper.command.brigadier.CommandSourceStack
+import org.incendo.cloud.CommandManager
 import org.incendo.cloud.annotations.AnnotationParser
 import org.incendo.cloud.kotlin.coroutines.annotations.installCoroutineSupport
-import org.incendo.cloud.paper.PaperCommandManager
 
 /**
  * schematic 機能のコマンドを Cloud のコマンドマネージャーへ登録する
@@ -26,9 +26,9 @@ object SchematicCommandRegistrar {
      * Cloud は最初の COMMANDS ライフサイクルイベントでコマンドの登録を締め切るため、
      * [party.morino.moripautils.paper.MoripaUtilsBootstrap] から呼ぶこと。
      *
-     * @param manager ブートストラップ段階で生成したコマンドマネージャー
+     * @param manager Cloud のコマンドマネージャー (通常はブートストラップ段階で生成したもの)
      */
-    fun register(manager: PaperCommandManager<CommandSourceStack>) {
+    fun register(manager: CommandManager<CommandSourceStack>) {
         AnnotationParser(manager, CommandSourceStack::class.java)
             // suspend fun のコマンドハンドラーを使えるようにする
             .installCoroutineSupport()

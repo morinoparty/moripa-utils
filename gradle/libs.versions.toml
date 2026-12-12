@@ -29,6 +29,9 @@ worldedit = "7.4.6"
 husksync = "4.1.0"
 # HuskSync の RedisManager が継承する Redis クライアント (コンパイル時に型を解決するためだけに使う)
 lettuce = "7.9.0.RELEASE"
+# fukurou の Kotlin ハーネス (JitPack)。JitPack はタグの最初のビルドを永久にキャッシュするので、正確なタグに固定する。
+# .github/workflows/preview.yml の fukurou のアクション (v3.0.1 のコミット) と同じリリースにそろえること
+fukurou = "v3.0.1"
 
 [libraries]
 paper-api = { group = "io.papermc.paper", name = "paper-api", version.ref = "paper" }
@@ -87,6 +90,7 @@ junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.r
 junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
 koin-test = { group = "io.insert-koin", name = "koin-test", version.ref = "koin" }
 koin-test-junit5 = { group = "io.insert-koin", name = "koin-test-junit5", version.ref = "koin" }
+fukurou = { group = "com.github.morinoparty", name = "fukurou", version.ref = "fukurou" }
 
 [plugins]
 run-paper = { id = "xyz.jpenilla.run-paper", version = "3.1.0" }

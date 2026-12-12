@@ -7,15 +7,17 @@ description: fukurou を使って実際の Paper サーバーとクライアン�
 
 このリポジトリでは、[fukurou](https://github.com/morinoparty/fukurou) を使って、実際の Paper サーバーとバニラクライアントでプラグインを動かすテストを GitHub Actions 上で実行します。
 テストはプレビュー用のワークフロー `.github/workflows/preview.yml` の中で、プルリクエストごとに実行されます。
-`build-gradle` ジョブが作成した Paper 用の JAR をそのまま使うため、テストのために Gradle のビルドをやり直すことはありません。
+テストは fukurou v3 の Kotlin (JUnit) ハーネスで書き、`paper` モジュールの `gameTest` タスクで実行します。
+テスト対象のプラグインには、`build-gradle` ジョブが作成した Paper 用の JAR をそのまま使います。
 
 ## 構成
 
 | ファイル | 役割 |
 |---------|------|
-| `.github/workflows/preview.yml` | `game-test` ジョブで fukurou を実行し、`game-test-site` ジョブで結果のビューアーを作成する |
-| `game-test/fukurou.yml` | テストスイート。シナリオの場所と参加するプレイヤーを定義する |
-| `game-test/scenarios/*.yml` | 1 ファイルが 1 テスト。ファイル名がテスト id になる |
+| `.github/workflows/preview.yml` | `game-test` ジョブで `./gradlew :paper:gameTest` を実行し、`game-test-site` ジョブで結果のビューアーを作成する |
+| `paper/build.gradle.kts` | `gameTest` テストスイート。`-Pfukurou.*` をテストの JVM に渡す |
+| `paper/src/gameTest/kotlin/.../MoripaUtilsServer.kt` | テストに使うサーバー。参加するプレイヤーとプラグインを定義する |
+| `paper/src/gameTest/kotlin/.../TicketCommandTest.kt` | `/ticket` のテスト。メソッド名がテスト id になる |
 
 テストに参加するプレイヤーは `Alice` です。
 一般のプレイヤーと同じ権限で動作を確認するため、OP にはしていません。
@@ -24,13 +26,16 @@ description: fukurou を使って実際の Paper サーバーとクライアン�
 
 `paper-plugin.yml` の `apiVersion` が `26.2` のため、テスト対象は 26.2 以降のバージョンです。
 バージョンは `morinoparty/fukurou/versions` アクションで解決し、バージョンごとにマトリクスジョブとして実行します。
+26.4 の Paper にはまだ alpha ビルドしかないため、alpha チャンネルのビルドまで対象にしています。
+26.4 以降のクライアントは GPU の無いランナーでは Vulkan のソフトウェア描画 (Mesa の lavapipe) が必要で、`morinoparty/fukurou/setup` アクションがインストールします。
 
-## シナリオ
+## テスト
 
 | テスト id | 内容 |
 |----------|------|
 | `ticket-dialog-opens` | `/ticket` を実行し、お問い合わせ用の Dialog が開けることを確認する |
 | `ticket-help` | `/ticket help` を実行し、案内とドキュメントへのリンクがチャットに表示されることを確認する (チャット欄を開いた状態でスクリーンショットを撮影する) |
+| `ticket-comment-commands` | 空のデータベースで `/ticket view 1` と `/ticket comment 1` を実行し、お問い合わせが見つからない旨が表示され、例外が出ないことを確認する |
 
 `ticket-dialog-opens` では、次の順に確認します。
 
@@ -49,10 +54,11 @@ fukurou には Dialog の表示を直接検証する手段がないため、Dial
 アップロードする容量を抑えるため、スクリーンショットは `pngquant` で減色し、サーバーとクライアントのログはテストが失敗したときだけビューアーに含めます ([プレビューのアップロード](/docs/repository/preview-uploads) を参照)。
 また、`result.json` を含む生の結果は `fukurou-paper-<バージョン>` という名前のアーティファクトとしてもアップロードされ、各テストの結果はジョブのサマリーにも表示されます。
 
-## ローカルでの検証
+## ローカルでの実行
 
-シナリオの書式は、次のコマンドでサーバーを起動せずに検証できます。
+Xvfb・`xdotool`・`x11-xserver-utils` と Mesa の入った Linux では、次のコマンドでテストを実行できます (Minecraft EULA に同意したことになります)。
+`-Pfukurou.plugin.moripautils` を省略すると、`shadowJar` で作った JAR を使います。
 
 ```bash
-uvx --from git+https://github.com/morinoparty/fukurou fukurou validate --suite game-test/fukurou.yml
+./gradlew :paper:gameTest -Pfukurou.acceptEula=true -Pfukurou.minecraftVersion=26.3
 ```
