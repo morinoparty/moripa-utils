@@ -92,6 +92,9 @@ observability {
         samplingIntervalTicks=20
     }
 }
+playtime {
+    enabled=true
+}
 server=main
 storage {
     accessKeyId=""
@@ -406,6 +409,19 @@ ticket {
 `worldTree.seasons` では、1 月から 12 月のそれぞれをちょうど 1 つの季節に割り当てる必要があります。
 月の割り当てに漏れや重複がある場合、季節の名前や中間ブロックが重複している場合、`worldTree.timeZone` が不正な場合は、設定ファイルの読み込み時にエラーになります。
 各項目の詳しい説明と安全確認の内容は [World Tree](/docs/world-tree) を参照してください。
+
+## playtime
+
+`playtime` ブロックでは、プレイヤーごとのプレイ時間を記録する機能を設定します。
+この機能は Paper でのみ動作します。
+
+| キー | デフォルト | 説明 |
+|------|-----------|------|
+| `playtime.enabled` | `true` | プレイ時間を記録するかどうかです。`false` にすると記録も公開 API も無効になり、テーブルも作成されません。 |
+
+プレイ時間は `database` ブロックで設定したデータベースの `playtime_blocks` テーブルに、`server` の値ごとに保存されます。
+同じデータベースを複数のサーバーで共有する場合は、サーバーごとに異なる `server` を設定してください。
+詳しくは [プレイ時間](/docs/playtime) を参照してください。
 
 ## 設定の検証
 

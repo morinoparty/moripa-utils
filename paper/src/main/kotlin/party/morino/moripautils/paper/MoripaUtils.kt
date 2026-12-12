@@ -27,12 +27,14 @@ import party.morino.moripautils.common.database.di.DatabaseModule
 import party.morino.moripautils.common.di.CommonModule
 import party.morino.moripautils.common.di.MoripaUtilsKoinComponent
 import party.morino.moripautils.common.di.MoripaUtilsKoinContext
-import party.morino.moripautils.common.model.config.DatabaseConfig
 import party.morino.moripautils.common.model.config.MoripaUtilsConfig
 import party.morino.moripautils.common.model.config.ObservabilityConfig
 import party.morino.moripautils.common.model.config.StorageConfig
 import party.morino.moripautils.common.model.reload.ReloadResult
 import party.morino.moripautils.common.observability.http.MetricsHttpServer
+import party.morino.moripautils.common.playtime.PlaytimeRecorder
+import party.morino.moripautils.common.playtime.PlaytimeScope
+import party.morino.moripautils.common.playtime.di.PlaytimeModule
 import party.morino.moripautils.common.observability.metrics.JvmMetricsCollector
 import party.morino.moripautils.common.observability.metrics.MetricsCollector
 import party.morino.moripautils.common.observability.metrics.MetricsExporter
@@ -47,6 +49,7 @@ import party.morino.moripautils.api.MoripaUtilsAPI
 import party.morino.moripautils.paper.api.PaperMoripaUtilsAPI
 import party.morino.moripautils.paper.command.MoripaUtilsCommands
 import party.morino.moripautils.paper.di.PaperModule
+import party.morino.moripautils.paper.mineauth.MineAuthIntegration
 import party.morino.moripautils.paper.observability.metrics.ChunkEventListener
 import party.morino.moripautils.paper.observability.metrics.MetricsSampler
 import party.morino.moripautils.paper.observability.metrics.PlayerEventListener
@@ -55,9 +58,9 @@ import party.morino.moripautils.paper.observability.metrics.ServerInfoCollector
 import party.morino.moripautils.paper.observability.metrics.TickDurationListener
 import party.morino.moripautils.paper.observability.metrics.TickMetricsCollector
 import party.morino.moripautils.paper.observability.metrics.WorldMetricsCollector
+import party.morino.moripautils.paper.playtime.PlaytimeListener
 import party.morino.moripautils.paper.ticket.TicketJoinListener
 import party.morino.moripautils.paper.ticket.di.PaperTicketModule
-import party.morino.moripautils.paper.ticket.mineauth.TicketMineAuthIntegration
 import party.morino.moripautils.paper.worldtree.WorldTreeService
 import party.morino.moripautils.paper.worldtree.di.PaperWorldTreeModule
 import java.io.IOException
@@ -69,7 +72,9 @@ import java.util.logging.Level
  * 有効化時に設定を読み込み、このプラグイン専用の Koin コンテナを起動して各機能を初期化する。
  * observability 機能が有効な場合は、メトリクスコレクターを登録して Prometheus 用の HTTP サーバーと
  * メインスレッドのサンプラーを起動する。
- * ticket 機能が有効な場合は、/ticket が使うサービスと参加時の案内を読み込み、MineAuth があれば HTTP API を登録する。
+ * ticket 機能が有効な場合は、/ticket が使うサービスと参加時の案内を読み込む。
+ * playtime 機能が有効な場合は、プレイヤーの接続を 5 分の窓ごとに記録する。
+ * ticket / playtime のどちらかが有効で MineAuth があれば、有効な機能の HTTP API を登録する。
  * storage が設定されている場合は、schematic のアップロード (/mu schematic upload と公開 API) が使うストレージを読み込む。
  * world tree 機能が有効な場合は、/mu worldtree が使うサービスを読み込み、サーバーの起動時だけ世界樹を現在の月の季節にする。
  * /mu reload ([reload]) では、各機能を停止してから新しい設定で Koin コンテナごと作り直す。
@@ -111,7 +116,7 @@ open class MoripaUtils(
     private val registeredListeners = mutableListOf<Listener>()
 
     /**
-     * MineAuth に登録した ticket の HTTP API (未登録なら null)
+     * MineAuth に登録した HTTP API (ticket / playtime。未登録なら null)
      *
      * MineAuth の型を参照すると MineAuth が無い環境でクラス解決に失敗するため、AutoCloseable として保持する。
      */
@@ -205,11 +210,21 @@ open class MoripaUtils(
         } else {
             logger.info("Observability is disabled in config.conf")
         }
+        // ticket と playtime は同じ共有データベースを使うため、どちらかが有効なら 1 回だけ読み込む
+        if (config.ticket.enabled || config.playtime.enabled) {
+            MoripaUtilsKoinContext.loadModules(listOf(DatabaseModule.create(dataFolder.toPath(), config.database)))
+        }
         if (config.ticket.enabled) {
-            startTicket(config.database)
+            startTicket()
         } else {
             logger.info("Ticket is disabled in config.conf")
         }
+        if (config.playtime.enabled) {
+            startPlaytime()
+        } else {
+            logger.info("Playtime is disabled in config.conf")
+        }
+        startMineAuth(ticket = config.ticket.enabled, playtime = config.playtime.enabled)
         if (config.storage.isConfigured) {
             startStorage(config.storage)
         } else {
@@ -267,8 +282,9 @@ open class MoripaUtils(
         // 古いコンテナを参照する API ハンドラーが残らないよう、MineAuth の登録を解除する
         closeMineAuthRegistration()
         // ticket 機能が無効な場合はサービスもデータベースも定義されていない
-        // 公開 API の処理を先に止め、閉じたデータベースへアクセスし続けないようにする
+        // 公開 API や記録の処理を先に止め、閉じたデータベースへアクセスし続けないようにする
         koin?.getOrNull<TicketApiScope>()?.close()
+        koin?.getOrNull<PlaytimeScope>()?.close()
         koin?.getOrNull<TicketService>()?.close()
         koin?.getOrNull<MoripaUtilsDatabase>()?.close()
         // ストレージが設定されていない場合は定義されていない
@@ -319,15 +335,12 @@ open class MoripaUtils(
      * ticket 機能 (/ticket によるお問い合わせ) を起動する
      *
      * /ticket コマンド自体はブートストラップ段階で登録済み ([MoripaUtilsBootstrap])。ここではコマンドが使う
-     * サービスなどを Koin に読み込み、MineAuth があれば HTTP API を登録する。
+     * サービスなどを Koin に読み込む (共有データベースは [startFeatures] が先に読み込む)。
      * チケットは共有データベースの tickets テーブルに保存し、接続は最初のチケット操作時に I/O スレッドで行う。
-     *
-     * @param databaseConfig 共有データベースの設定
      */
-    private fun startTicket(databaseConfig: DatabaseConfig) {
+    private fun startTicket() {
         MoripaUtilsKoinContext.loadModules(
             listOf(
-                DatabaseModule.create(dataFolder.toPath(), databaseConfig),
                 TicketModule.create(logger),
                 PaperTicketModule.create(),
             ),
@@ -336,11 +349,40 @@ open class MoripaUtils(
         val joinListener = TicketJoinListener()
         server.pluginManager.registerEvents(joinListener, this)
         registeredListeners.add(joinListener)
+    }
+
+    /**
+     * playtime 機能 (プレイヤーごとのプレイ時間の記録) を起動する
+     *
+     * 参加時と 5 分の窓の境界ごとに、オンラインのプレイヤーを共有データベースの playtime_blocks テーブルへ記録する。
+     * 境界ごとの記録は実時間のタイマーで行い、オンラインのプレイヤーの一覧だけをメインスレッドで読み取る。
+     */
+    private fun startPlaytime() {
+        MoripaUtilsKoinContext.loadModules(listOf(PlaytimeModule.create(logger)))
+        // 参加した窓を記録する (再読み込み時に解除できるよう覚えておく)
+        val listener = PlaytimeListener()
+        server.pluginManager.registerEvents(listener, this)
+        registeredListeners.add(listener)
+        get<PlaytimeRecorder>().start {
+            withContext(minecraftDispatcher) { server.onlinePlayers.map { it.uniqueId } }
+        }
+        logger.info("Playtime is recorded as server '${get<MoripaUtilsConfig>().server}'")
+    }
+
+    /**
+     * 有効な機能の HTTP API を MineAuth に登録する
+     *
+     * @param ticket ticket 機能が有効かどうか
+     * @param playtime playtime 機能が有効かどうか
+     */
+    private fun startMineAuth(ticket: Boolean, playtime: Boolean) {
+        // HTTP API を持つ機能がどれも無効なら何もしない
+        if (!ticket && !playtime) return
         // MineAuth は任意依存。API クラスに触れる前に Bukkit の API だけで存在を確認する
         if (server.pluginManager.getPlugin(MINEAUTH_PLUGIN_NAME) != null) {
-            mineAuthRegistration = registerMineAuthSafely()
+            mineAuthRegistration = registerMineAuthSafely(ticket, playtime)
         } else {
-            logger.info("MineAuth is not installed; ticket HTTP endpoints are disabled")
+            logger.info("MineAuth is not installed; HTTP endpoints are disabled")
         }
     }
 
@@ -369,28 +411,30 @@ open class MoripaUtils(
      * LinkageError (NoClassDefFoundError / NoSuchMethodError など) が発生する。
      * これが onEnableAsync の外へ漏れると、起動済みの observability ごとプラグインが無効化されるため、ここで握りつぶす。
      *
+     * @param ticket ticket 機能のエンドポイントを登録するかどうか
+     * @param playtime playtime 機能のエンドポイントを登録するかどうか
      * @return 登録の解除に使うハンドル。登録できなかった場合は null
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun registerMineAuthSafely(): AutoCloseable? {
+    private fun registerMineAuthSafely(ticket: Boolean, playtime: Boolean): AutoCloseable? {
         return try {
-            TicketMineAuthIntegration().register()
+            MineAuthIntegration().register(ticket, playtime)
         } catch (e: CancellationException) {
             // コルーチンのキャンセルは握りつぶさず伝播させる
             throw e
         } catch (e: LinkageError) {
             // API の互換性が無い MineAuth が導入されている
-            logger.warning("MineAuth integration failed (incompatible MineAuth API?); ticket HTTP endpoints are disabled: $e")
+            logger.warning("MineAuth integration failed (incompatible MineAuth API?); HTTP endpoints are disabled: $e")
             null
         } catch (e: Exception) {
-            // その他の予期しない失敗も ticket の HTTP API だけを諦める
-            logger.warning("MineAuth integration failed; ticket HTTP endpoints are disabled: $e")
+            // その他の予期しない失敗も HTTP API だけを諦める
+            logger.warning("MineAuth integration failed; HTTP endpoints are disabled: $e")
             null
         }
     }
 
     /**
-     * MineAuth に登録した ticket の HTTP API を解除する
+     * MineAuth に登録した HTTP API を解除する
      *
      * 登録していない場合は何もしない。解除に失敗しても他の機能の停止は続けたいため、例外はログに残すだけにする。
      */
@@ -401,7 +445,7 @@ open class MoripaUtils(
         try {
             registration.close()
         } catch (e: Exception) {
-            logger.warning("Failed to unregister ticket HTTP endpoints from MineAuth: $e")
+            logger.warning("Failed to unregister HTTP endpoints from MineAuth: $e")
         }
     }
 

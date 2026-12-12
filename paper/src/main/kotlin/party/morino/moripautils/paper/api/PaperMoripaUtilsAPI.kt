@@ -10,8 +10,10 @@
 package party.morino.moripautils.paper.api
 
 import party.morino.moripautils.api.MoripaUtilsPaperAPI
+import party.morino.moripautils.api.playtime.PlaytimeAPI
 import party.morino.moripautils.api.schematic.SchematicAPI
 import party.morino.moripautils.api.ticket.TicketAPI
+import party.morino.moripautils.common.playtime.api.PlaytimeAPIAdapter
 import party.morino.moripautils.common.ticket.api.TicketAPIAdapter
 
 /**
@@ -22,4 +24,5 @@ import party.morino.moripautils.common.ticket.api.TicketAPIAdapter
 class PaperMoripaUtilsAPI : MoripaUtilsPaperAPI {
     override val schematic: SchematicAPI = PaperSchematicAPI()
     override val ticket: TicketAPI = TicketAPIAdapter()
+    override val playtime: PlaytimeAPI = PlaytimeAPIAdapter()
 }
