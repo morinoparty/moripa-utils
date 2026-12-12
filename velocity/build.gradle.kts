@@ -80,12 +80,31 @@ tasks {
             exclude(dependency("org.xerial:sqlite-jdbc:.*"))
             // @NotNull などのアノテーションは実行時に使わない
             exclude(dependency("org.jetbrains:annotations:.*"))
+            // Velocity 本体が提供しているライブラリ (プラグインのクラスローダーは親の Velocity を優先するため、同梱しても使われない)
+            exclude(dependency("org.slf4j:slf4j-api:.*"))
+            // cloud が使う GeantyRef (Velocity 4.3.1 は同じ 1.3.16 を同梱している)
+            exclude(dependency("io.leangen.geantyref:geantyref:.*"))
+            // Protocol Buffers は mysql-connector-j の X DevAPI (X Protocol) だけが使う。JDBC (クラシックプロトコル) では使わない
+            exclude(dependency("com.google.protobuf:protobuf-java:.*"))
+        }
+        // 同梱する依存のうち、プラグインのコードから参照されないクラスを落として JAR を小さくする。
+        // minimize() はクラスの参照を静的にたどるため、ServiceLoader や Class.forName、リフレクションでクラスを読み込む依存は丸ごと残す
+        minimize {
+            // 外部プラグインが使う api はすべて残す (common は Velocity から使うクラスだけを残す)
+            exclude(project(":api"))
+            // kotlin-reflect は内部の実装を ServiceLoader (META-INF/services) で読み込む
+            exclude(dependency("org.jetbrains.kotlin:kotlin-reflect:.*"))
+            // Exposed は JDBC の接続 (DatabaseConnectionAutoRegistration) を ServiceLoader で読み込む
+            exclude(dependency("org.jetbrains.exposed:.*:.*"))
+            // MySQL の JDBC ドライバーは java.sql.Driver を ServiceLoader で、内部の実装をクラス名で読み込む
+            exclude(dependency("com.mysql:mysql-connector-j:.*"))
+            // kotlinx.serialization は実行時に型からシリアライザーを探すとき、Companion をリフレクションで読み込む
+            exclude(dependency("org.jetbrains.kotlinx:kotlinx-serialization-.*:.*"))
         }
         // cloud-annotations に含まれるコンパイル時のアノテーションプロセッサーは実行時に使わない
         exclude("org/incendo/cloud/annotations/processing/**")
         exclude("META-INF/services/javax.annotation.processing.Processor")
         exclude("META-INF/gradle/incremental.annotation.processors")
-        // Velocity 向けの JAR は CI で起動を確かめていないため、minimize() は使わない
     }
     test {
         useJUnitPlatform()
