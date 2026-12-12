@@ -78,7 +78,14 @@ tasks {
             // Velocity の ticket の公開 API は MySQL にだけ接続するため、SQLite (ネイティブ込みで十数 MB) は同梱しない
             // (Exposed と、Exposed が依存する kotlin-reflect は同梱する)
             exclude(dependency("org.xerial:sqlite-jdbc:.*"))
+            // @NotNull などのアノテーションは実行時に使わない
+            exclude(dependency("org.jetbrains:annotations:.*"))
         }
+        // cloud-annotations に含まれるコンパイル時のアノテーションプロセッサーは実行時に使わない
+        exclude("org/incendo/cloud/annotations/processing/**")
+        exclude("META-INF/services/javax.annotation.processing.Processor")
+        exclude("META-INF/gradle/incremental.annotation.processors")
+        // Velocity 向けの JAR は CI で起動を確かめていないため、minimize() は使わない
     }
     test {
         useJUnitPlatform()

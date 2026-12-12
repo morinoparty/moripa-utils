@@ -78,11 +78,17 @@ tasks {
         // (org.sqlite はネイティブライブラリのパスをパッケージ名から求めるため、relocate で新しい版を使うこともできない)
         dependencies {
             exclude(dependency("org.xerial:sqlite-jdbc:.*"))
+            // @NotNull などのアノテーションは実行時に使わない
+            exclude(dependency("org.jetbrains:annotations:.*"))
         }
         // Exposed の JDBC 接続自動登録 (META-INF/services) を JAR 内で結合して失わないようにする
         mergeServiceFiles()
         // 依存ライブラリのライセンスファイルが JAR 直下で重複しないよう除外する
         exclude("META-INF/LICENSE", "META-INF/NOTICE")
+        // cloud-annotations に含まれるコンパイル時のアノテーションプロセッサーは実行時に使わない
+        exclude("org/incendo/cloud/annotations/processing/**")
+        exclude("META-INF/services/javax.annotation.processing.Processor")
+        exclude("META-INF/gradle/incremental.annotation.processors")
     }
     test {
         useJUnitPlatform()
