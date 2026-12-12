@@ -42,4 +42,6 @@ Kotlin 標準ライブラリ、kotlinx、Exposed、cloud などのそのほか�
 
 `MoripaUtilsLoader` は Kotlin 標準ライブラリを取得する前に実行されるため、Java で書いています。
 Velocity には Paper の `PluginLoader` に相当する仕組みがないため、Velocity 向けの JAR は従来どおり依存を同梱します。
+ただし、Velocity 本体が提供している SLF4J と GeantyRef、mysql-connector-j の X DevAPI だけが使う Protocol Buffers は同梱しません。
+また、Shadow の `minimize()` で Velocity から参照されないクラスを取り除いています。ServiceLoader やリフレクションでクラスを読み込む kotlin-reflect、Exposed、mysql-connector-j、kotlinx.serialization と、外部プラグインが使う `api` は丸ごと残します。
 また、Paper / Velocity とも、実行時に使わない `org.jetbrains:annotations` と cloud のアノテーションプロセッサーを JAR から除外しています。
