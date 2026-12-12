@@ -37,16 +37,16 @@ import java.util.UUID
 /**
  * [ExposedTicketRepository] を一時ディレクトリの SQLite ファイル (共有データベース) で動かすテスト
  */
-class ExposedTicketRepositoryTest {
+open class ExposedTicketRepositoryTest {
     @TempDir
     lateinit var tempDir: Path
 
-    private lateinit var database: MoripaUtilsDatabase
+    protected lateinit var database: MoripaUtilsDatabase
 
     @BeforeEach
     fun setUp() {
         // サブディレクトリが無くても作成されることも合わせて確認する
-        database = MoripaUtilsDatabase(DatabaseConfig(sqlite = SqliteConfig(file = "data/moripa-utils.db")), tempDir)
+        database = createDatabase()
         MoripaUtilsKoinContext.start(
             listOf(
                 module {
@@ -56,6 +56,13 @@ class ExposedTicketRepositoryTest {
             ),
         )
     }
+
+    /**
+     * テストに使う空の共有データベースを生成する (既定は一時ディレクトリの SQLite ファイル)
+     *
+     * @return 接続前の共有データベース
+     */
+    protected open fun createDatabase(): MoripaUtilsDatabase = MoripaUtilsDatabase(DatabaseConfig(sqlite = SqliteConfig(file = "data/moripa-utils.db")), tempDir)
 
     @AfterEach
     fun tearDown() {
@@ -99,7 +106,14 @@ class ExposedTicketRepositoryTest {
         assertEquals(second, repository.updateStatus(second.id, TicketStatus.OPEN, null))
         // 存在しないチケットは更新できない
         assertEquals(null, repository.updateStatus(999, TicketStatus.CLOSED, TicketCloseReason.DONE))
-        // 設定したファイルに tickets テーブルが作られている
+        // 設定した場所に tickets テーブルが作られている
+        assertCreatedInConfiguredLocation()
+    }
+
+    /**
+     * 設定した場所 (SQLite ではサブディレクトリのファイル) にデータベースが作られていることを確かめる
+     */
+    protected open fun assertCreatedInConfiguredLocation() {
         assertTrue(Files.exists(tempDir.resolve("data/moripa-utils.db")))
     }
 }

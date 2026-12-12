@@ -66,6 +66,15 @@ database {
         properties {}
         user=root
     }
+    postgresql {
+        database="moripa_utils"
+        host=localhost
+        password=""
+        port=5432
+        properties {}
+        schema=public
+        user=postgres
+    }
     sqlite {
         file="moripa-utils.db"
     }
@@ -251,7 +260,7 @@ worldTree {
 
 Velocity では、`server` のデフォルト値が `proxy`、`observability.http.port` のデフォルト値が `9226` になります。
 ストレージは Paper 専用のため、`storage` ブロックは Velocity では使用されません (値の検証は行われます)。
-`ticket` ブロックと `database` ブロックは、Velocity ではチケットの [公開 API](./ticket/api) にのみ使用されます (`database.type` が `mysql` の場合のみ)。
+`ticket` ブロックと `database` ブロックは、Velocity ではチケットの [公開 API](./ticket/api) にのみ使用されます (`database.type` が `mysql` または `postgresql` の場合のみ)。
 同様に、お知らせは Velocity 専用のため、`announcement` ブロックは Paper では使用されません。
 世界樹は Paper 専用のため、`worldTree` ブロックは Velocity では使用されません (値の検証は行われます)。
 
@@ -265,17 +274,18 @@ Velocity では、`server` のデフォルト値が `proxy`、`observability.htt
 
 ## database
 
-`database` ブロックでは、各機能がデータを保存するデータベース (SQLite / MySQL) を設定します。
+`database` ブロックでは、各機能がデータを保存するデータベース (SQLite / MySQL / PostgreSQL) を設定します。
 データベースはプラグイン全体で 1 つで、各機能はその中に機能ごとのテーブルを作成します。
 この設定は Paper でのみ使用されます。
 
 | キー | デフォルト | 説明 |
 |------|-----------|------|
-| `database.type` | `sqlite` | 使用するデータベースの種類です。`sqlite` または `mysql` を指定します。 |
+| `database.type` | `sqlite` | 使用するデータベースの種類です。`sqlite`、`mysql`、`postgresql` のいずれかを指定します。 |
 | `database.sqlite.file` | `"moripa-utils.db"` | SQLite のデータベースファイルです。プラグインのデータディレクトリからの相対パスで指定します。 |
 | `database.mysql.*` | - | MySQL の接続先 (`host` / `port` / `database` / `user` / `password` / `properties`) です。 |
+| `database.postgresql.*` | - | PostgreSQL の接続先 (`host` / `port` / `database` / `user` / `password` / `schema` / `properties`) です。 |
 
-各項目の詳しい説明と MySQL の設定例は [データベース](/docs/database) を参照してください。
+各項目の詳しい説明と MySQL / PostgreSQL の設定例は [データベース](/docs/database) を参照してください。
 
 ## storage
 

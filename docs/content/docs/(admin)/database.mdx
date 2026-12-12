@@ -1,6 +1,6 @@
 ---
 title: データベース
-description: 各機能が共有するデータベース (SQLite / MySQL) の設定
+description: 各機能が共有するデータベース (SQLite / MySQL / PostgreSQL) の設定
 icon: Database
 ---
 
@@ -10,16 +10,20 @@ MoripaUtils は、データを保存する機能 (現在はチケット機能) �
 各機能は、このデータベースの中に機能ごとのテーブルを作成してデータを保存します。
 データベースの設定は `config.conf` の `database` ブロックに記述します。
 
-データベースとして、SQLite と MySQL を使用できます。
+データベースとして、SQLite、MySQL、PostgreSQL を使用できます。
 
 | 種類 | `database.type` | 説明 |
 |------|-----------------|------|
 | SQLite | `sqlite` (デフォルト) | プラグインのデータディレクトリにファイルとして保存します。追加のサーバーは不要です。 |
 | MySQL | `mysql` | 外部の MySQL サーバーに保存します。複数の Paper サーバーで同じデータを共有できます。 |
+| PostgreSQL | `postgresql` | 外部の PostgreSQL サーバーに保存します。複数の Paper サーバーで同じデータを共有できます。 |
 
 <Callout type="info">
-Velocity では、チケットの [公開 API](./ticket/api) を使用するためだけに、`database.type` が `mysql` の場合にのみ使用されます。
-JDBC ドライバーは、Paper では本体に同梱されているもの (`sqlite-jdbc` / `mysql-connector-j`) を、Velocity では MoripaUtils に同梱している `mysql-connector-j` を使用するため、別途導入する必要はありません。
+Velocity では、チケットの [公開 API](./ticket/api) を使用するためだけに、`database.type` が `mysql` または `postgresql` の場合にのみ使用されます。
+JDBC ドライバーを別途導入する必要はありません。
+SQLite と MySQL のドライバーは、Paper では本体に同梱されているもの (`sqlite-jdbc` / `mysql-connector-j`) を使用します。
+PostgreSQL のドライバー (`org.postgresql:postgresql`) は、Paper ではプラグインの読み込み時に Maven Central から自動的に取得されます。
+Velocity では、MoripaUtils に同梱している `mysql-connector-j` と `org.postgresql:postgresql` を使用します。
 </Callout>
 
 ## デフォルトの設定
@@ -34,6 +38,15 @@ database {
         properties {}
         user=root
     }
+    postgresql {
+        database="moripa_utils"
+        host=localhost
+        password=""
+        port=5432
+        properties {}
+        schema=public
+        user=postgres
+    }
     sqlite {
         file="moripa-utils.db"
     }
@@ -41,13 +54,13 @@ database {
 }
 ```
 
-`database.type` で選択した種類のブロックのみが使用され、もう一方のブロックは無視されます。
+`database.type` で選択した種類のブロックのみが使用され、それ以外のブロックは無視されます。
 
 ## 設定項目
 
 | キー | デフォルト | 説明 |
 |------|-----------|------|
-| `database.type` | `sqlite` | 使用するデータベースの種類です。`sqlite` または `mysql` を指定します。 |
+| `database.type` | `sqlite` | 使用するデータベースの種類です。`sqlite`、`mysql`、`postgresql` のいずれかを指定します。 |
 | `database.sqlite.file` | `"moripa-utils.db"` | SQLite のデータベースファイルです。相対パスはプラグインのデータディレクトリを基準に解決されます。存在しないディレクトリは自動的に作成されます。 |
 | `database.mysql.host` | `localhost` | MySQL サーバーのホスト名またはアドレスです。 |
 | `database.mysql.port` | `3306` | MySQL サーバーのポートです。 |
@@ -55,8 +68,15 @@ database {
 | `database.mysql.user` | `root` | 接続に使用するユーザー名です。 |
 | `database.mysql.password` | `""` | 接続に使用するパスワードです。 |
 | `database.mysql.properties` | `{}` | JDBC の接続 URL に追加する接続プロパティです。 |
+| `database.postgresql.host` | `localhost` | PostgreSQL サーバーのホスト名またはアドレスです。 |
+| `database.postgresql.port` | `5432` | PostgreSQL サーバーのポートです。 |
+| `database.postgresql.database` | `"moripa_utils"` | 使用するデータベースの名前です。事前に作成しておく必要があります。 |
+| `database.postgresql.user` | `postgres` | 接続に使用するユーザー名です。 |
+| `database.postgresql.password` | `""` | 接続に使用するパスワードです。 |
+| `database.postgresql.schema` | `public` | テーブルを作成するスキーマです。`public` 以外を指定する場合は、事前に作成しておく必要があります。 |
+| `database.postgresql.properties` | `{}` | JDBC の接続 URL に追加する接続プロパティです。 |
 
-`database.sqlite.file`、`database.mysql.host`、`database.mysql.database`、`database.mysql.user` を空にした場合や、`database.mysql.port` が `1` から `65535` の範囲外の場合は、設定ファイルの読み込み時にエラーになります。
+`database.sqlite.file`、`host`、`database`、`user`、`database.postgresql.schema` を空にした場合や、`port` が `1` から `65535` の範囲外の場合は、設定ファイルの読み込み時にエラーになります。
 
 ## MySQL を使用する
 
@@ -91,6 +111,43 @@ database {
 
 複数の Paper サーバーで同じ MySQL データベースを指定すると、データは同じテーブルに保存されます。
 チケットには送信元のサーバー (`config.conf` の `server`) が記録されるため、サーバーごとに区別できます。
+
+## PostgreSQL を使用する
+
+PostgreSQL を使用する場合は、事前にデータベースとユーザーを作成しておきます。
+`public` 以外のスキーマを使う場合は、スキーマも作成しておきます。
+
+```sql
+CREATE USER moripa WITH PASSWORD 'password';
+CREATE DATABASE moripa_utils OWNER moripa;
+-- moripa_utils データベースに接続してから実行する
+CREATE SCHEMA moripa_utils AUTHORIZATION moripa;
+```
+
+テーブルはプラグインが自動的に作成するため、ユーザーには指定したスキーマにテーブルを作成する権限も必要です。
+`config.conf` には次のように記述します。
+
+```text
+database {
+    type = postgresql
+    postgresql {
+        host = "db.example.com"
+        database = "moripa_utils"
+        user = "moripa"
+        password = "password"
+        schema = "moripa_utils"
+        properties {
+            sslmode = require
+        }
+    }
+}
+```
+
+`schema` は `currentSchema` として、`properties` に記述した値とともに `jdbc:postgresql://host:port/database?currentSchema=moripa_utils&sslmode=require` のように接続 URL のクエリとして追加されます。
+使用できるプロパティは [PostgreSQL JDBC Driver のドキュメント](https://jdbc.postgresql.org/documentation/use/) を参照してください。
+
+MySQL と同様に、複数の Paper サーバーで同じデータベースとスキーマを指定すると、データを共有できます。
+既存の SQLite や MySQL のデータを PostgreSQL へ移行する機能はありません。
 
 ## テーブル
 

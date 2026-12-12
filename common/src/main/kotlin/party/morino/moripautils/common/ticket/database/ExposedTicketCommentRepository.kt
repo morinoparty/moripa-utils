@@ -30,7 +30,7 @@ import java.util.UUID
 /**
  * 共有データベース ([MoripaUtilsDatabase]) の ticket_comments テーブルにコメントを保存するリポジトリ
  *
- * Exposed の DSL だけを使うため、SQLite / MySQL のどちらでも同じように動く。
+ * Exposed の DSL だけを使うため、SQLite / MySQL / PostgreSQL のどれでも同じように動く。
  * テーブルは最初の操作時に [TicketDatabaseSchema] が (無ければ) 作成する。
  */
 class ExposedTicketCommentRepository :

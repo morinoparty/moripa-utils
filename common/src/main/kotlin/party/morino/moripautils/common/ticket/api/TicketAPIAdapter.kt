@@ -98,7 +98,7 @@ class TicketAPIAdapter : TicketAPI {
         // プラグインが有効になっていない場合はコンテナが存在しない
         val koin = MoripaUtilsKoinContext.getOrNull()
             ?: return CompletableFuture.failedFuture(IllegalStateException("MoripaUtils is not enabled"))
-        // TicketService は ticket 機能が有効な場合だけ読み込まれる (Velocity では MySQL を使う場合だけ)
+        // TicketService は ticket 機能が有効な場合だけ読み込まれる (Velocity では MySQL / PostgreSQL を使う場合だけ)
         val service = koin.getOrNull<TicketService>()
             ?: return CompletableFuture.failedFuture(IllegalStateException("Ticket feature is disabled"))
         val apiScope = koin.get<TicketApiScope>()
