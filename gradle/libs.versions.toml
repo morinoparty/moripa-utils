@@ -17,7 +17,7 @@ prometheus = "1.10.0"
 typesafeConfig = "1.4.10"
 exposed = "1.6.1"
 # テスト用。Paper では JAR に同梱せず、サーバー同梱の sqlite-jdbc (Paper 26.x では 3.49.1.0) を実行時に使う
-sqlite = "3.54.1.0"
+sqlite = "3.55.0.0"
 # Velocity で共有データベース (MySQL) に接続するための JDBC ドライバー。Paper では本体同梱のものを使う
 mysql = "26.10.0"
 # PostgreSQL の JDBC ドライバー。Paper では MoripaUtilsLoader が実行時に取得し、Velocity では JAR に同梱する
