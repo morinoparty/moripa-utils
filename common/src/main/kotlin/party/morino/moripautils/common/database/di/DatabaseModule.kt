@@ -18,7 +18,7 @@ import java.nio.file.Path
 /**
  * 共有データベースの Koin モジュールを生成するファクトリ
  *
- * データベースを使う機能 (ticket など) が有効な場合にだけ読み込む (Velocity では MySQL の場合のみ)。
+ * データベースを使う機能 (ticket など) が有効な場合にだけ読み込む (Velocity では MySQL / PostgreSQL の場合のみ)。
  */
 object DatabaseModule {
     /**

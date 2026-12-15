@@ -49,7 +49,7 @@ Paper で生成されるデフォルトの `config.conf` は以下のとおり�
 
 ```text
 # MoripaUtils configuration (HOCON)
-# https://utils.plugin.morino.party/docs/config
+# https://utils.plugin.morino.party/config
 announcement {
     enabled=true
     interval="30 m"
@@ -65,6 +65,15 @@ database {
         port=3306
         properties {}
         user=root
+    }
+    postgresql {
+        database="moripa_utils"
+        host=localhost
+        password=""
+        port=5432
+        properties {}
+        schema=public
+        user=postgres
     }
     sqlite {
         file="moripa-utils.db"
@@ -93,6 +102,9 @@ observability {
         timeoutSeconds=10
         token=""
     }
+}
+playtime {
+    enabled=true
 }
 server=main
 storage {
@@ -262,7 +274,7 @@ worldTree {
 
 Velocity では、`server` のデフォルト値が `proxy`、`observability.http.port` のデフォルト値が `9226` になります。
 ストレージは Paper 専用のため、`storage` ブロックは Velocity では使用されません (値の検証は行われます)。
-`ticket` ブロックと `database` ブロックは、Velocity ではチケットの [公開 API](./ticket/api) にのみ使用されます (`database.type` が `mysql` の場合のみ)。
+`ticket` ブロックと `database` ブロックは、Velocity ではチケットの [公開 API](./ticket/api) にのみ使用されます (`database.type` が `mysql` または `postgresql` の場合のみ)。
 同様に、お知らせは Velocity 専用のため、`announcement` ブロックは Paper では使用されません。
 世界樹は Paper 専用のため、`worldTree` ブロックは Velocity では使用されません (値の検証は行われます)。
 
@@ -276,17 +288,18 @@ Velocity では、`server` のデフォルト値が `proxy`、`observability.htt
 
 ## database
 
-`database` ブロックでは、各機能がデータを保存するデータベース (SQLite / MySQL) を設定します。
+`database` ブロックでは、各機能がデータを保存するデータベース (SQLite / MySQL / PostgreSQL) を設定します。
 データベースはプラグイン全体で 1 つで、各機能はその中に機能ごとのテーブルを作成します。
 この設定は Paper でのみ使用されます。
 
 | キー | デフォルト | 説明 |
 |------|-----------|------|
-| `database.type` | `sqlite` | 使用するデータベースの種類です。`sqlite` または `mysql` を指定します。 |
+| `database.type` | `sqlite` | 使用するデータベースの種類です。`sqlite`、`mysql`、`postgresql` のいずれかを指定します。 |
 | `database.sqlite.file` | `"moripa-utils.db"` | SQLite のデータベースファイルです。プラグインのデータディレクトリからの相対パスで指定します。 |
 | `database.mysql.*` | - | MySQL の接続先 (`host` / `port` / `database` / `user` / `password` / `properties`) です。 |
+| `database.postgresql.*` | - | PostgreSQL の接続先 (`host` / `port` / `database` / `user` / `password` / `schema` / `properties`) です。 |
 
-各項目の詳しい説明と MySQL の設定例は [データベース](/docs/database) を参照してください。
+各項目の詳しい説明と MySQL / PostgreSQL の設定例は [データベース](/database) を参照してください。
 
 ## storage
 
@@ -304,7 +317,7 @@ AWS S3 のほか、Cloudflare R2 や MinIO などの S3 互換ストレージを
 | `storage.pathStyleAccess` | `false` | バケット名をホスト名ではなく URL のパスに含める (path-style) かどうかです。MinIO などでは `true` にします。 |
 
 `storage.bucket`、`storage.accessKeyId`、`storage.secretAccessKey` のいずれかが空の場合、ストレージは未設定として扱われます。
-ストレージは [Schematic](/docs/schematic) 機能のアップロード先として使用されます。
+ストレージは [Schematic](/schematic) 機能のアップロード先として使用されます。
 
 Cloudflare R2 を使用する場合の例は以下のとおりです。
 
@@ -344,7 +357,7 @@ storage {
 | `observability.otlp.serviceName` | `""` | OTLP の `service.name` (Prometheus では `job` ラベル) です。空の場合は `minecraft-paper` (Paper) / `minecraft-velocity` (Velocity) を使います。 |
 | `observability.otlp.resourceAttributes` | `{}` | 追加で付ける resource 属性です。 |
 
-各項目の詳しい説明は [Observability の Getting Started](/docs/observability/getting-started) を参照してください。
+各項目の詳しい説明は [Observability の Getting Started](/observability/getting-started) を参照してください。
 
 ## ticket
 
@@ -358,7 +371,7 @@ storage {
 | `ticket.webhook.url` | `""` | 新しいチケットを通知する Webhook の URL です。空文字の場合は通知を行いません。 |
 | `ticket.webhook.username` | `"Moripa Utils"` | Webhook の送信者として表示する名前です。 |
 | `ticket.webhook.iconUrl` | morinoparty のロゴ | Webhook の送信者として表示するアイコン画像の URL です。 |
-| `ticket.webhook.avatarUrl` | `"https://api.mcheads.org/head/{uuid}/64"` | Webhook の Embed に表示するプレイヤーのアイコン画像の URL です。詳しくは [チケットの設定](/docs/ticket/config#discord-webhook) を参照してください。 |
+| `ticket.webhook.avatarUrl` | `"https://api.mcheads.org/head/{uuid}/64"` | Webhook の Embed に表示するプレイヤーのアイコン画像の URL です。詳しくは [チケットの設定](/ticket/config#discord-webhook) を参照してください。 |
 
 チケットは `database` ブロックで設定したデータベースの `tickets` テーブルに保存されます。
 
@@ -396,7 +409,7 @@ ticket {
 | `announcement.randomOrder` | `false` | お知らせをランダムな順番で送るかどうかです。 |
 | `announcement.permission` | `""` | お知らせを受け取るのに必要な権限です。空文字の場合は全プレイヤーが受け取ります。 |
 
-送るメッセージは `config.conf` ではなく、メッセージファイルに記述します。詳しくは [お知らせ](/docs/announcement) を参照してください。
+送るメッセージは `config.conf` ではなく、メッセージファイルに記述します。詳しくは [お知らせ](/announcement) を参照してください。
 
 ## worldTree
 
@@ -415,7 +428,20 @@ ticket {
 
 `worldTree.seasons` では、1 月から 12 月のそれぞれをちょうど 1 つの季節に割り当てる必要があります。
 月の割り当てに漏れや重複がある場合、季節の名前や中間ブロックが重複している場合、`worldTree.timeZone` が不正な場合は、設定ファイルの読み込み時にエラーになります。
-各項目の詳しい説明と安全確認の内容は [World Tree](/docs/world-tree) を参照してください。
+各項目の詳しい説明と安全確認の内容は [World Tree](/world-tree) を参照してください。
+
+## playtime
+
+`playtime` ブロックでは、プレイヤーごとのプレイ時間を記録する機能を設定します。
+この機能は Paper でのみ動作します。
+
+| キー | デフォルト | 説明 |
+|------|-----------|------|
+| `playtime.enabled` | `true` | プレイ時間を記録するかどうかです。`false` にすると記録も公開 API も無効になり、テーブルも作成されません。 |
+
+プレイ時間は `database` ブロックで設定したデータベースの `playtime_blocks` テーブルに、`server` の値ごとに保存されます。
+同じデータベースを複数のサーバーで共有する場合は、サーバーごとに異なる `server` を設定してください。
+詳しくは [プレイ時間](/playtime) を参照してください。
 
 ## 設定の検証
 

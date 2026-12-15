@@ -9,6 +9,7 @@
 
 package party.morino.moripautils.api
 
+import party.morino.moripautils.api.playtime.PlaytimeAPI
 import party.morino.moripautils.api.schematic.SchematicAPI
 
 /**
@@ -19,6 +20,9 @@ import party.morino.moripautils.api.schematic.SchematicAPI
 interface MoripaUtilsPaperAPI : MoripaUtilsAPI {
     /** schematic のアップロード (schematic 機能) の API */
     val schematic: SchematicAPI
+
+    /** プレイヤーごとのプレイ時間 (playtime 機能) の API */
+    val playtime: PlaytimeAPI
 
     companion object {
         /**

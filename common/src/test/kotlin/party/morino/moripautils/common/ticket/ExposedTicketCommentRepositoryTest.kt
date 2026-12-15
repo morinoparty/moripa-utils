@@ -34,15 +34,15 @@ import java.util.UUID
 /**
  * [ExposedTicketCommentRepository] を一時ディレクトリの SQLite ファイル (共有データベース) で動かすテスト
  */
-class ExposedTicketCommentRepositoryTest {
+open class ExposedTicketCommentRepositoryTest {
     @TempDir
     lateinit var tempDir: Path
 
-    private lateinit var database: MoripaUtilsDatabase
+    protected lateinit var database: MoripaUtilsDatabase
 
     @BeforeEach
     fun setUp() {
-        database = MoripaUtilsDatabase(DatabaseConfig(sqlite = SqliteConfig(file = "moripa-utils.db")), tempDir)
+        database = createDatabase()
         MoripaUtilsKoinContext.start(
             listOf(
                 module {
@@ -52,6 +52,13 @@ class ExposedTicketCommentRepositoryTest {
             ),
         )
     }
+
+    /**
+     * テストに使う空の共有データベースを生成する (既定は一時ディレクトリの SQLite ファイル)
+     *
+     * @return 接続前の共有データベース
+     */
+    protected open fun createDatabase(): MoripaUtilsDatabase = MoripaUtilsDatabase(DatabaseConfig(sqlite = SqliteConfig(file = "moripa-utils.db")), tempDir)
 
     @AfterEach
     fun tearDown() {

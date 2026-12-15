@@ -7,6 +7,7 @@
  * If not, see <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 
+import java.time.Duration
 import xyz.jpenilla.resourcefactory.bukkit.Permission
 import xyz.jpenilla.resourcefactory.paper.PaperPluginYaml
 
@@ -42,7 +43,7 @@ dependencies {
     compileOnly(libs.husksync.common)
     // HuskSync の RedisManager の親の型を解決するためだけに使う (実行時は HuskSync 側のクラスを使う)
     compileOnly(libs.lettuce.core) { isTransitive = false }
-    // S3 互換ストレージのクライアント。JAR に同梱せず、MoripaUtilsLoader が実行時に解決する
+    // S3 互換ストレージのクライアント。JAR に同梱せず、MoripaUtilsLoader が実行時に解決する (runtimeClasspath に含めず、ローダーに直接書く)
     compileOnly(libs.bundles.storage)
     implementation(libs.bundles.coroutines.bukkit)
 
@@ -59,6 +60,59 @@ dependencies {
     testImplementation(libs.mock.bukkit)
     // スクレイプ結果をテキスト形式で検証するために使う
     testImplementation(libs.prometheus.textformats)
+}
+
+// JAR に同梱する依存。これ以外の runtimeClasspath の外部依存は MoripaUtilsLoader が実行時に Paper に取得させる
+fun isBundled(
+    group: String,
+    module: String,
+    version: String,
+): Boolean =
+    // common / api モジュール
+    group == "party.morino" ||
+        // スナップショット版は Paper が参照する Maven Central のミラーにない
+        version.endsWith("-SNAPSHOT") ||
+        // shadowJar で relocate する依存は、移動後のパッケージ名で参照するため同梱する
+        group == "io.insert-koin" ||
+        group == "io.prometheus" ||
+        group == "com.typesafe" ||
+        // Typesafe Config (relocate する) を参照するため、HOCON のフォーマットも一緒に同梱して参照先を書き換える
+        (group == "org.jetbrains.kotlinx" && module == "kotlinx-serialization-hocon")
+
+// 同梱も取得もしない依存
+fun isProvided(
+    group: String,
+    module: String,
+): Boolean =
+    // SQLite の JDBC ドライバーは Paper 本体に同梱されているものを使う (下の shadowJar を参照)
+    group == "org.xerial" ||
+        // @NotNull などのアノテーションは実行時に使わない
+        (group == "org.jetbrains" && module == "annotations")
+
+// runtimeClasspath のうち同梱しない外部依存 (KMP は解決済みの -jvm アーティファクトになる)
+val runtimeLibraries =
+    configurations.runtimeClasspath.map { configuration ->
+        configuration.incoming.artifacts.artifacts
+            .mapNotNull { it.id.componentIdentifier as? ModuleComponentIdentifier }
+            .filterNot { isBundled(it.group, it.module, it.version) || isProvided(it.group, it.module) }
+            .map { "${it.group}:${it.module}:${it.version}" }
+            .distinct()
+    }
+
+// MoripaUtilsLoader が読み込むライブラリ一覧をリソースとして生成する
+val generatePaperLibraries by tasks.registering {
+    val libraries = runtimeLibraries
+    val outputDirectory = layout.buildDirectory.dir("generated/paper-libraries")
+    // 依存が変わったときだけ再生成されるようにする
+    inputs.property("libraries", libraries)
+    outputs.dir(outputDirectory)
+    doLast {
+        outputDirectory.get().file("paper-libraries.txt").asFile.writeText(libraries.get().joinToString("\n"))
+    }
+}
+
+sourceSets.main {
+    resources.srcDir(generatePaperLibraries)
 }
 
 tasks {
@@ -78,13 +132,19 @@ tasks {
         // プラグインのクラスローダーは親 (サーバー) を優先するため、同梱しても使われない。
         // 約 13MB のネイティブライブラリを JAR に含めないよう除外し、実行時はサーバー同梱のドライバーを使う。
         // (org.sqlite はネイティブライブラリのパスをパッケージ名から求めるため、relocate で新しい版を使うこともできない)
+        // そのほかの外部依存 (Kotlin 標準ライブラリ、kotlinx、Exposed、cloud など) は MoripaUtilsLoader が実行時に取得するので同梱しない
+        // (isBundled / isProvided を参照)
         dependencies {
-            exclude(dependency("org.xerial:sqlite-jdbc:.*"))
+            exclude { !isBundled(it.moduleGroup, it.moduleName, it.moduleVersion) }
         }
-        // Exposed の JDBC 接続自動登録 (META-INF/services) を JAR 内で結合して失わないようにする
+        // 同梱する依存の META-INF/services を JAR 内で結合して失わないようにする
         mergeServiceFiles()
         // 依存ライブラリのライセンスファイルが JAR 直下で重複しないよう除外する
         exclude("META-INF/LICENSE", "META-INF/NOTICE")
+        // cloud-annotations に含まれるコンパイル時のアノテーションプロセッサーは実行時に使わない
+        exclude("org/incendo/cloud/annotations/processing/**")
+        exclude("META-INF/services/javax.annotation.processing.Processor")
+        exclude("META-INF/gradle/incremental.annotation.processors")
     }
     test {
         useJUnitPlatform()
@@ -96,6 +156,59 @@ tasks {
     }
     runServer {
         minecraftVersion("26.2")
+    }
+}
+
+testing {
+    suites {
+        // ゲーム内テスト (fukurou) は Minecraft のクライアントと Xvfb が要るため、既定の test (./gradlew build が実行する) とは分ける。
+        // 独自の JvmTestSuite は check に含まれないので、build では実行されない
+        register<JvmTestSuite>("gameTest") {
+            // fukurou v3 は JUnit 6 を前提にしている
+            useJUnitJupiter(libs.versions.junit)
+            dependencies {
+                implementation(libs.fukurou)
+                // JUnit 6 が suspend のテストメソッドを呼ぶには kotlinx-coroutines-core が要る
+                implementation(libs.kotlinx.coroutines.core)
+                runtimeOnly(libs.junit.platform.launcher)
+            }
+            targets.configureEach {
+                testTask.configure {
+                    description = "Runs the in-game tests with fukurou (needs Xvfb, xdotool, xmodmap and Mesa; CI only)"
+                    // CI は build-gradle ジョブの JAR を -Pfukurou.plugin.moripautils で渡す。無ければここで shadowJar を作る
+                    val prebuilt = providers.gradleProperty("fukurou.plugin.moripautils")
+                    if (!prebuilt.isPresent) dependsOn(tasks.shadowJar)
+                    val pluginJar =
+                        prebuilt.orElse(tasks.shadowJar.flatMap { it.archiveFile }.map { it.asFile.absolutePath })
+                    // -Pfukurou.* をすべてシステムプロパティとして渡す (minecraftVersion, paperChannel, acceptEula, outDir …)
+                    val forwarded = providers.gradlePropertiesPrefixedBy("fukurou.")
+                    jvmArgumentProviders.add(
+                        CommandLineArgumentProvider {
+                            forwarded.get().filterKeys { it != "fukurou.plugin.moripautils" }.map { (k, v) -> "-D$k=$v" } +
+                                "-Dfukurou.plugin.moripautils=${pluginJar.get()}"
+                        },
+                    )
+                    // 出力先と作業ディレクトリの既定値 (-Pfukurou.outDir / FUKUROU_OUT_DIR があればそちらが優先される)
+                    systemProperty("fukurou.outDir.default", layout.buildDirectory.dir("fukurou/out").get().asFile.absolutePath)
+                    systemProperty("fukurou.workDir.default", layout.buildDirectory.dir("fukurou/work").get().asFile.absolutePath)
+                    // サーバーのリースとメモリ予算は 1 つの JVM を前提にしている
+                    maxParallelForks = 1
+                    forkEvery = 0
+                    maxHeapSize = "512m"
+                    // 実機テストは入力が同じでも結果が変わり、バージョンなどは環境変数で渡るので、
+                    // UP-TO-DATE にもビルドキャッシュからの復元にもしない
+                    outputs.upToDateWhen { false }
+                    outputs.cacheIf { false }
+                    // CI の timeout-minutes (30) より短くし、強制終了の前に JUnit の XML と result.json を書き終える
+                    timeout.set(Duration.ofMinutes(25))
+                    testLogging {
+                        showStandardStreams = true
+                        events("passed", "skipped", "failed")
+                        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -143,6 +256,11 @@ sourceSets.main {
                 // /mu advancement restore で HuskSync のスナップショットから進捗だけを復元する権限
                 register("moripautils.advancement.restore") {
                     description = "Allows restoring only advancements from a HuskSync snapshot with /mu advancement restore"
+                    default = Permission.Default.OP
+                }
+                // MineAuth の HTTP API で任意のプレイヤーのプレイ時間を閲覧するスタッフ向けの権限
+                register("moripautils.playtime.staff") {
+                    description = "Allows viewing any player's playtime through the MineAuth HTTP API"
                     default = Permission.Default.OP
                 }
                 // チケットの閲覧や対応、新しいチケットなどの通知の受け取りを行うスタッフ向けの権限

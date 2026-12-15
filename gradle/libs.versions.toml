@@ -1,33 +1,41 @@
 [versions]
-paper = "26.3.build.263-stable"
+paper = "26.3.build.273-stable"
 velocity = "4.3.1"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 mccoroutine = "2.23.0"
-cloud = "2.2.0-SNAPSHOT"
-cloudPaper = "2.1.0-SNAPSHOT"
+# Maven Central のリリース版。Paper では MoripaUtilsLoader が実行時に取得する
+cloud = "2.1.0"
+cloudPaper = "2.0.1"
 koin = "4.2.2"
 coroutine = "1.11.0"
 serialization = "1.13.0"
 ktlint = "14.2.0"
 mockk = "1.14.12"
 junit = "6.1.3"
-mockBukkit = "4.117.0"
+mockBukkit = "4.134.1"
 prometheus = "1.10.0"
 typesafeConfig = "1.4.10"
 exposed = "1.6.1"
 # テスト用。Paper では JAR に同梱せず、サーバー同梱の sqlite-jdbc (Paper 26.x では 3.49.1.0) を実行時に使う
-sqlite = "3.54.1.0"
+sqlite = "3.55.0.0"
 # Velocity で共有データベース (MySQL) に接続するための JDBC ドライバー。Paper では本体同梱のものを使う
 mysql = "26.10.0"
-mineauth = "0.7.1"
+# PostgreSQL の JDBC ドライバー。Paper では MoripaUtilsLoader が実行時に取得し、Velocity では JAR に同梱する
+postgresql = "42.7.15"
+# データベースのテストを PostgreSQL / MySQL のコンテナでも実行する (Docker が無い環境ではスキップする)
+testcontainers = "2.0.5"
+mineauth = "1.0.3"
 # S3 互換ストレージのクライアント。JAR に同梱せず、Paper の PluginLoader で実行時に解決する
-awsSdk = "2.59.10"
+awsSdk = "2.60.4"
 # schematic の読み書きに使う WorldEdit の API (FAWE も同じ API を実装している)。実行時は WorldEdit / FAWE プラグイン側のクラスを使う
 worldedit = "7.4.6"
 # 進捗の復元に使う HuskSync の API (プラットフォーム非依存の common)。実行時は HuskSync プラグイン側のクラスを使う
 husksync = "4.1.0"
 # HuskSync の RedisManager が継承する Redis クライアント (コンパイル時に型を解決するためだけに使う)
 lettuce = "7.9.0.RELEASE"
+# fukurou の Kotlin ハーネス (JitPack)。JitPack はタグの最初のビルドを永久にキャッシュするので、正確なタグに固定する。
+# .github/workflows/preview.yml の fukurou のアクション (v3.0.1 のコミット) と同じリリースにそろえること
+fukurou = "v3.0.1"
 
 [libraries]
 paper-api = { group = "io.papermc.paper", name = "paper-api", version.ref = "paper" }
@@ -66,6 +74,7 @@ exposed-jdbc = { group = "org.jetbrains.exposed", name = "exposed-jdbc", version
 exposed-java-time = { group = "org.jetbrains.exposed", name = "exposed-java-time", version.ref = "exposed" }
 sqlite = { group = "org.xerial", name = "sqlite-jdbc", version.ref = "sqlite" }
 mysql-connector = { group = "com.mysql", name = "mysql-connector-j", version.ref = "mysql" }
+postgresql = { group = "org.postgresql", name = "postgresql", version.ref = "postgresql" }
 
 # MineAuth の公開 API (Web からのチケット操作などで連携する。実行時は MineAuth プラグイン側のクラスを使う)
 mineauth-api = { group = "party.morino", name = "mineauth-api", version.ref = "mineauth" }
@@ -83,11 +92,15 @@ husksync-common = { group = "net.william278.husksync", name = "husksync-common",
 lettuce-core = { group = "io.lettuce", name = "lettuce-core", version.ref = "lettuce" }
 
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
-mock-bukkit = { group = "org.mockbukkit.mockbukkit", name = "mockbukkit-v26.2", version.ref = "mockBukkit" }
+mock-bukkit = { group = "org.mockbukkit.mockbukkit", name = "mockbukkit-v26.3", version.ref = "mockBukkit" }
+testcontainers-postgresql = { group = "org.testcontainers", name = "testcontainers-postgresql", version.ref = "testcontainers" }
+testcontainers-mysql = { group = "org.testcontainers", name = "testcontainers-mysql", version.ref = "testcontainers" }
+testcontainers-junit-jupiter = { group = "org.testcontainers", name = "testcontainers-junit-jupiter", version.ref = "testcontainers" }
 junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
 koin-test = { group = "io.insert-koin", name = "koin-test", version.ref = "koin" }
 koin-test-junit5 = { group = "io.insert-koin", name = "koin-test-junit5", version.ref = "koin" }
+fukurou = { group = "com.github.morinoparty", name = "fukurou", version.ref = "fukurou" }
 
 [plugins]
 run-paper = { id = "xyz.jpenilla.run-paper", version = "3.1.0" }
@@ -107,6 +120,7 @@ coroutines-bukkit = ["mccoroutine-bukkit-api", "mccoroutine-bukkit-core", "kotli
 coroutines-velocity = ["mccoroutine-velocity-api", "mccoroutine-velocity-core", "kotlinx-coroutines-core"]
 junit-jupiter = ["junit-jupiter", "junit-platform-launcher"]
 koin-test = ["koin-test", "koin-test-junit5"]
+testcontainers-postgresql = ["testcontainers-postgresql", "testcontainers-junit-jupiter"]
 config = ["kotlinx-serialization-hocon", "typesafe-config"]
 database = ["exposed-core", "exposed-jdbc", "exposed-java-time", "sqlite"]
 prometheus = ["prometheus-core", "prometheus-httpserver", "prometheus-jvm", "prometheus-otel"]

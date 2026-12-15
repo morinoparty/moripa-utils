@@ -25,13 +25,13 @@ JAR を配置したらサーバーまたはプロキシを再起動します。
 
 <Callout type="info">
 Velocity 版の JAR には Kotlin の標準ライブラリが同梱されていないため、プロキシ側で Kotlin ランタイムを別途用意する必要があります。
-必要なライブラリは [Velocity](/docs/observability/velocity) のページに記載していますが、検証済みの提供手順は未整備です。
+必要なライブラリは [Velocity](/observability/velocity) のページに記載していますが、検証済みの提供手順は未整備です。
 </Callout>
 
 ## 2. 設定ファイル (config.conf)
 
 設定ファイルはプラグインのデータディレクトリに HOCON 形式の `config.conf` として生成されます。
-ファイル全体の構成と observability 以外の項目については [設定ファイル](/docs/config) を参照してください。
+ファイル全体の構成と observability 以外の項目については [設定ファイル](/config) を参照してください。
 
 | プラットフォーム | 設定ファイルのパス |
 |-----------------|-------------------|
@@ -71,7 +71,7 @@ Velocity では、Paper と同じホストで動かしてもポートが衝突�
 
 設定ファイルに存在しないキーはデフォルト値で補われます。
 設定を変更した場合は、`/mu reload` (Paper) または `/muv reload` (Velocity) を実行するか、サーバーまたはプロキシを再起動して反映してください。
-詳しくは [設定の再読み込み](/docs/config#設定の再読み込み) を参照してください。
+詳しくは [設定の再読み込み](/config#設定の再読み込み) を参照してください。
 
 指定したポートが既に使用されている場合、起動ログにメトリクス用 HTTP サーバーのバインドに失敗した旨のエラーが出力されます。
 この場合もプラグイン自体は無効化されないため、ポートを変更してから再読み込みまたは再起動してください。
@@ -128,7 +128,7 @@ Prometheus をデータソースとして Grafana に登録すると、収集し
 | ティック時間の 99 パーセンタイル (直近 5 分) | `histogram_quantile(0.99, sum(rate(minecraft_tick_duration_seconds_bucket[5m])) by (le))` |
 | JVM ヒープ使用量 | `sum(jvm_memory_used_bytes{area="heap"})` |
 
-より多くの例は [Paper Metrics](/docs/observability/paper/metrics) と [Velocity Metrics](/docs/observability/velocity/metrics) の PromQL の例の節に掲載しています。
+より多くの例は [Paper Metrics](/observability/paper/metrics) と [Velocity Metrics](/observability/velocity/metrics) の PromQL の例の節に掲載しています。
 
 ## 5. OTLP でメトリクスを送信する
 

@@ -14,16 +14,12 @@ import io.papermc.paper.plugin.bootstrap.BootstrapContext
 import io.papermc.paper.plugin.bootstrap.PluginBootstrap
 import io.papermc.paper.plugin.bootstrap.PluginProviderContext
 import org.bukkit.plugin.java.JavaPlugin
+import org.incendo.cloud.CommandManager
 import org.incendo.cloud.execution.ExecutionCoordinator
 import org.incendo.cloud.paper.PaperCommandManager
-import org.incendo.cloud.setting.ManagerSetting
 import party.morino.moripautils.common.config.MoripaUtilsConfigLoader
 import party.morino.moripautils.common.model.config.MoripaUtilsConfig
-import party.morino.moripautils.paper.advancement.command.AdvancementCommandRegistrar
-import party.morino.moripautils.paper.reload.command.ReloadCommandRegistrar
-import party.morino.moripautils.paper.schematic.command.SchematicCommandRegistrar
-import party.morino.moripautils.paper.ticket.command.TicketCommandRegistrar
-import party.morino.moripautils.paper.worldtree.command.WorldTreeCommandRegistrar
+import party.morino.moripautils.paper.command.MoripaUtilsCommands
 import java.io.IOException
 
 /**
@@ -33,40 +29,42 @@ import java.io.IOException
  * Cloud はブートストラップで登録したハンドラーの COMMANDS イベント (プラグインの有効化より前に発火する) で
  * コマンドの登録を締め切るため、各機能のコマンドもここで登録する。
  * どの機能を有効にするかは config.conf で決まるため、ここでも設定を読み込む。
+ *
+ * Cloud の Brigadier 連携を使えないサーバー (Minecraft 26.4 以降) では、ここではコマンドを登録せず、
+ * プラグインの有効化時に Bukkit のコマンドマップへ登録する ([MoripaUtilsCommands] を参照)。
  */
 @Suppress("unused", "UnstableApiUsage")
 class MoripaUtilsBootstrap : PluginBootstrap {
 
     /** ブートストラップ段階で生成したコマンドマネージャー (createPlugin でプラグイン本体へ渡す) */
-    private var commandManager: PaperCommandManager<CommandSourceStack>? = null
+    private var commandManager: CommandManager<CommandSourceStack>? = null
 
     /** /ticket を登録したかどうか (再読み込みで ticket 機能を有効にした場合に再起動が必要か判定するためプラグイン本体へ渡す) */
     private var ticketCommandRegistered: Boolean = false
 
+    /** プラグインの有効化時に Bukkit のコマンドマップへコマンドを登録するかどうか (Brigadier 連携を使えない場合) */
+    private var registerCommandsOnEnable: Boolean = false
+
     override fun bootstrap(context: BootstrapContext) {
+        if (!MoripaUtilsCommands.isBrigadierSupported()) {
+            context.logger.warn(
+                "Cloud does not support the Brigadier argument types of this server. " +
+                    "Registering commands through the Bukkit command map when the plugin is enabled instead.",
+            )
+            registerCommandsOnEnable = true
+            return
+        }
         val manager =
             PaperCommandManager
                 .builder()
                 .executionCoordinator(ExecutionCoordinator.asyncCoordinator())
                 .buildBootstrapped(context)
-        // 省略できる引数より前にフラグを書けるようにする (無効だと /ticket list --status open の --status がページ番号として解釈される)
-        manager.settings().set(ManagerSetting.LIBERAL_FLAG_PARSING, true)
+        MoripaUtilsCommands.configure(manager)
         commandManager = manager
-        // /mu reload はどの機能にも属さないため、config.conf の内容に関係なく登録する
-        ReloadCommandRegistrar.register(manager)
-        // /mu schematic upload は WorldEdit やストレージの有無が実行時に変わりうるため、常に登録して実行時に判定する
-        SchematicCommandRegistrar.register(manager)
-        // /mu worldtree は再読み込みで機能の有効 / 無効が変わりうるため、常に登録して実行時に判定する
-        WorldTreeCommandRegistrar.register(manager)
-        // /mu advancement restore は HuskSync の有無が実行時に変わりうるため、常に登録して実行時に判定する
-        AdvancementCommandRegistrar.register(manager)
 
-        val config = loadConfigOrNull(context) ?: return
-        // 無効な機能のコマンドは登録しない
-        if (config.ticket.enabled) {
-            TicketCommandRegistrar.register(manager)
-            ticketCommandRegistered = true
-        }
+        val config = loadConfigOrNull(context)
+        // 設定が読み込めない場合は、機能ごとのコマンド (/ticket) を登録しない
+        ticketCommandRegistered = MoripaUtilsCommands.registerAll(manager, ticketEnabled = config?.ticket?.enabled == true)
     }
 
     /**
@@ -90,6 +88,6 @@ class MoripaUtilsBootstrap : PluginBootstrap {
     }
 
     override fun createPlugin(context: PluginProviderContext): JavaPlugin {
-        return MoripaUtils(commandManager, ticketCommandRegistered)
+        return MoripaUtils(commandManager, ticketCommandRegistered, registerCommandsOnEnable)
     }
 }
