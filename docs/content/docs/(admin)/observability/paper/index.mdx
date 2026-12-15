@@ -6,7 +6,7 @@ description: Paper サーバーへの導入、設定ファイル、メトリク�
 # Paper
 
 このページでは、MoripaUtils を Paper サーバーに導入する手順と、Paper 固有のメトリクス収集の仕組みについて説明します。
-公開されるメトリクスの一覧は [Paper Metrics](/docs/observability/paper/metrics) を参照してください。
+公開されるメトリクスの一覧は [Paper Metrics](/observability/paper/metrics) を参照してください。
 
 ## 導入
 
@@ -37,7 +37,7 @@ observability {
 }
 ```
 
-各キーの詳細は [Getting Started](/docs/observability/getting-started) に掲載していますが、Paper 固有の `samplingIntervalTicks` について補足します。
+各キーの詳細は [Getting Started](/observability/getting-started) に掲載していますが、Paper 固有の `samplingIntervalTicks` について補足します。
 
 ### samplingIntervalTicks
 
@@ -54,7 +54,7 @@ Prometheus のスクレイプ間隔が 15 秒であれば、サンプリング�
 
 Paper 向けのメトリクスは、収集方法によって「サンプリング型」と「イベント駆動型」の 2 種類に分かれます。
 いずれの方式でも、Prometheus からのスクレイプを処理する HTTP スレッドは Bukkit API に触れず、レジストリに保持された値を読み取るだけです。
-この設計の背景は [Metrics Overview](/docs/observability/metrics) のスレッド安全性の節を参照してください。
+この設計の背景は [Metrics Overview](/observability/metrics) のスレッド安全性の節を参照してください。
 
 ### サンプリング型コレクター
 

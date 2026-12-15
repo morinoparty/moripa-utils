@@ -100,6 +100,6 @@ class MoripaUtilsConfigLoader(
         const val CONFIG_FILE_NAME = "config.conf"
 
         /** 書き出す設定ファイルの先頭に付けるコメント */
-        private const val HEADER = "# MoripaUtils configuration (HOCON)\n# https://utils.plugin.morino.party/docs/config\n"
+        private const val HEADER = "# MoripaUtils configuration (HOCON)\n# https://utils.plugin.morino.party/config\n"
     }
 }

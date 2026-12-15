@@ -174,56 +174,33 @@ jobs:
           cache-provider: enhanced
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      # Vite+ (vp)、Node (docs/.node-version)、pnpm (docs/package.json の packageManager) をまとめて入れ、
+      # lockfile を固定したまま docs の依存を install する。vp のバージョンは docs/pnpm-workspace.yaml の catalog から決まる
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         if: ${{ needs.setup.outputs.docs == 'true' }}
         with:
-          node-version: '26'
-
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        name: Install pnpm
-        if: ${{ needs.setup.outputs.docs == 'true' }}
-        with:
-          version: 10
-          run_install: false
-
-      # pnpm キャッシュの設定
-      - name: Get pnpm store directory
-        id: pnpm-cache
-        if: ${{ needs.setup.outputs.docs == 'true' }}
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        name: Setup pnpm cache
-        if: ${{ needs.setup.outputs.docs == 'true' }}
-        with:
-          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          working-directory: docs
+          node-version-file: .node-version # working-directory からの相対パス
+          cache: true # pnpm store を lockfile ごとにキャッシュ
+          run-install: |
+            args: ["--frozen-lockfile"]
 
       - name: Change wrapper permissions
         run: chmod +x ./gradlew
 
-      - name: Install docs dependencies
-        if: ${{ needs.setup.outputs.docs == 'true' }}
-        working-directory: docs
-        run: pnpm install
-
-      # Dokka は docs/public/dokka に出力され、Fumadocs のビルドで docs/out/dokka にコピーされる
+      # Dokka は docs/public/dokka に出力され、docs サイトのビルドで docs/out/dokka にコピーされる
       - name: Generate Dokka API documentation
         if: ${{ needs.setup.outputs.dokka == 'true' }}
         run: ./gradlew dokkaGenerate
 
-      - name: Build Fumadocs
+      - name: Build docs (Fumadocs + TanStack Start)
         if: ${{ needs.setup.outputs.docs == 'true' }}
         working-directory: docs
         env:
           BASE_PATH: /${{ env.PROJECT_NAME }}/${{ env.COMMIT_SHORT_SHA }}/docs
         run: pnpm run build
 
-      # docs が変わらず Dokka だけ作る場合は、Fumadocs のビルドを省いて Dokka だけを docs/dokka に置く
+      # docs が変わらず Dokka だけ作る場合は、docs サイトのビルドを省いて Dokka だけを docs/dokka に置く
       - name: Collect Dokka without the docs site
         if: ${{ needs.setup.outputs.docs != 'true' }}
         run: |
@@ -414,7 +391,7 @@ jobs:
           export PREFIX="${PROJECT_NAME}/${COMMIT_SHORT_SHA}"
 
           # 公開ドメインはディレクトリの URL から index.html を自動で解決しない。
-          # docs のページへのリンクは末尾スラッシュ (trailingSlash: true) なので、各ページの index.html は
+          # docs のページへのリンクは末尾スラッシュ (TanStack Router の trailingSlash: "always") なので、各ページの index.html は
           # 末尾スラッシュのキーにだけ置き、index.html のキーには置かない (1 ページ 1 オブジェクトにする)。
           # Dokka のページは index.html を明示してリンクするので、ファイル名のまま rclone で送る
           slash_keys=0
