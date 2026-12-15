@@ -39,12 +39,15 @@ allprojects {
     apply(plugin = "org.jetbrains.kotlin.jvm")
 
     repositories {
-        // Maven Central の Google Cloud Storage ミラー (settings.gradle.kts 参照)。429 を避けるため先に見る。
-        // fukurou は JitPack にしかないため、Maven Central とそのミラーには問い合わせない
-        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
-            content { excludeModule("com.github.morinoparty", "fukurou") }
+        // fukurou は JitPack にしかないため、JitPack だけに問い合わせる。
+        // ほかのリポジトリ (oss.sonatype.org は Maven Central にリダイレクトされる) に問い合わせると、
+        // CI では 429 (Too Many Requests) で解決が止まることがある
+        exclusiveContent {
+            forRepository { maven("https://jitpack.io") }
+            filter { includeModule("com.github.morinoparty", "fukurou") }
         }
-        mavenCentral { content { excludeModule("com.github.morinoparty", "fukurou") } }
+        // Maven Central の Google Cloud Storage ミラー (settings.gradle.kts 参照)。429 を避けるため先に見る
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         maven("https://repo.papermc.io/repository/maven-public/")
         maven("https://oss.sonatype.org/content/groups/public/")
         maven("https://oss.sonatype.org/content/repositories/snapshots/")
@@ -55,6 +58,8 @@ allprojects {
         maven("https://maven.enginehub.org/repo/")
         // HuskSync の API
         maven("https://repo.william278.net/releases/")
+        // ミラーに未反映のものだけ Maven Central に問い合わせる。先に問い合わせると、ほかのリポジトリにある依存でも 429 で止まることがある
+        mavenCentral()
     }
 
     dependencies {
