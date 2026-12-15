@@ -19,7 +19,7 @@ Paper / Velocity 両対応のマルチモジュール構成になっています
 
 プロジェクト名の変更後も、メトリクス名は変更していません。
 
-主要なメトリクスは以下のとおりです。完全な一覧は [Paper Metrics](https://utils.plugin.morino.party/docs/observability/paper/metrics) / [Velocity Metrics](https://utils.plugin.morino.party/docs/observability/velocity/metrics) を参照してください。
+主要なメトリクスは以下のとおりです。完全な一覧は [Paper Metrics](https://utils.plugin.morino.party/observability/paper/metrics) / [Velocity Metrics](https://utils.plugin.morino.party/observability/velocity/metrics) を参照してください。
 
 | メトリクス | 型 | 対象 | 内容 |
 |-----------|-----|------|------|
@@ -34,7 +34,7 @@ Paper / Velocity 両対応のマルチモジュール構成になっています
 | `jvm_*` / `process_*` | – | Paper / Velocity | JVM メモリ使用量、GC、スレッド数などのランタイム情報 |
 
 メトリクスは `http://<host>:9225/metrics` (Paper) / `http://<host>:9226/metrics` (Velocity) で公開されます。
-導入手順や設定については[ドキュメント](https://utils.plugin.morino.party/docs/observability/getting-started)を参照してください。
+導入手順や設定については[ドキュメント](https://utils.plugin.morino.party/observability/getting-started)を参照してください。
 
 ## モジュール構成
 
@@ -54,7 +54,7 @@ Paper / Velocity 両対応のマルチモジュール構成になっています
 - **Koin** - 依存性注入
 - **MCCoroutine** - Kotlin Coroutines の Minecraft 統合
 - **ShadowJar** - Fat JAR 生成
-- **Fumadocs** - ドキュメントサイト (Next.js)
+- **Fumadocs** - ドキュメントサイト (TanStack Start + Vite+)
 
 ## 必要環境
 
