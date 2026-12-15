@@ -13,23 +13,26 @@ import io.prometheus.metrics.model.registry.PrometheusRegistry
 import party.morino.moripautils.common.di.MoripaUtilsKoinComponent
 import org.koin.core.component.inject
 import party.morino.moripautils.common.observability.http.MetricsHttpServer
+import party.morino.moripautils.common.observability.otlp.OtlpMetricsPusher
 
 /**
- * コレクターの登録と HTTP サーバーの起動 / 停止をまとめて行うエクスポーターの入口
+ * コレクターの登録と HTTP サーバー / OTLP 送信の起動 / 停止をまとめて行うエクスポーターの入口
  *
  * プラットフォーム側のプラグインは、収集したいコレクターの一覧を [start] に渡すだけでよい。
  */
 class MetricsExporter : MoripaUtilsKoinComponent {
     private val registry: PrometheusRegistry by inject()
     private val httpServer: MetricsHttpServer by inject()
+    private val otlpPusher: OtlpMetricsPusher by inject()
 
     /** 起動済みかどうか (二重 start / stop を無視するためのガード) */
     private var isStarted: Boolean = false
 
     /**
-     * コレクターをレジストリに登録し、HTTP サーバーを起動する
+     * コレクターをレジストリに登録し、OTLP の送信 (設定で有効な場合) と HTTP サーバーを起動する
      *
-     * 既に起動済みの場合は何もしない。
+     * 既に起動済みの場合は何もしない。OTLP の送信は HTTP サーバーのバインドより先に始めるので、
+     * ポートが使用中で HTTP サーバーだけ起動できなくても送信は続く (どちらも [stop] で止まる)。
      *
      * @param collectors 登録するコレクターの一覧
      * @throws IllegalArgumentException 同名のメトリクスが重複して登録された場合 (どのコレクターかをメッセージに含める)
@@ -47,13 +50,14 @@ class MetricsExporter : MoripaUtilsKoinComponent {
                 throw IllegalArgumentException("Failed to register metrics collector '${collector.id}': ${e.message}", e)
             }
         }
-        httpServer.start()
-        // バインドに成功してから起動済みにする (失敗時は stop() が no-op のままでよい)
+        otlpPusher.start()
+        // ここから先で HTTP サーバーのバインドに失敗しても、stop() で OTLP の送信を止められるよう先に起動済みにする
         isStarted = true
+        httpServer.start()
     }
 
     /**
-     * HTTP サーバーを停止する
+     * HTTP サーバーと OTLP の送信を停止する
      *
      * 起動していない場合は何もしない。
      */
@@ -62,6 +66,7 @@ class MetricsExporter : MoripaUtilsKoinComponent {
             return
         }
         httpServer.stop()
+        otlpPusher.stop()
         isStarted = false
     }
 }
