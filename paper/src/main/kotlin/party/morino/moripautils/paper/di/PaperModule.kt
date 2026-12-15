@@ -11,7 +11,7 @@ package party.morino.moripautils.paper.di
 
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import org.bukkit.Server
-import org.incendo.cloud.paper.PaperCommandManager
+import org.incendo.cloud.CommandManager
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import party.morino.moripautils.paper.MoripaUtils
@@ -35,9 +35,9 @@ object PaperModule {
         single<MoripaUtils> { plugin }
         // コレクターが Bukkit API を読むためのサーバー
         single<Server> { plugin.server }
-        // 各機能がコマンドを登録する Cloud のコマンドマネージャー (ブートストラッパー経由で起動した場合のみ存在する)
+        // 各機能がコマンドを登録する Cloud のコマンドマネージャー (ブートストラッパー経由で起動した場合のみ存在する。Brigadier 連携を使えないサーバーでは有効化時に作ったもの)
         plugin.commandManager?.let { manager ->
-            single<PaperCommandManager<CommandSourceStack>> { manager }
+            single<CommandManager<CommandSourceStack>> { manager }
         }
         // メインスレッド上で定期的にサンプリングを行うサンプラー
         single { MetricsSampler() }

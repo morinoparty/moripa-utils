@@ -1,15 +1,21 @@
 # Dependencies
 node_modules/
 
-# Build output
-.next/
+# Build output (公開するのは out/ のみ)
 out/
+dist/
+.output/
 
 # Generated source
 .source/
+.tanstack/
+styled-system/
 
 # Generated docs (CI-generated)
 public/dokka/
+
+# Generated mpm repository index (built from docs/mpm/<platform>/)
+public/mpm/
 
 # IDE
 .idea/
@@ -23,6 +29,3 @@ Thumbs.db
 .env
 .env.local
 .env.production.local
-
-# Generated mpm repository index (build:mpm-index)
-public/mpm/

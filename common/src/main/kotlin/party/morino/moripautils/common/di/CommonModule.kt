@@ -33,6 +33,7 @@ object CommonModule {
         single { config.ticket }
         single { config.storage }
         single { config.worldTree }
+        single { config.playtime }
         // すべてのコレクターが登録する共通レジストリ
         single { PrometheusRegistry() }
         single { MetricsHttpServer() }

@@ -1,0 +1,47 @@
+---
+title: Preview Uploads
+description: プルリクエストごとに S3 (Cloudflare R2) にアップロードするプレビューの内容と、容量・リクエスト数を抑える仕組み
+---
+
+# プレビューのアップロード
+
+`.github/workflows/preview.yml` は、プルリクエストのコミットごとに JAR・ドキュメント・レポートを S3 互換のバケット (Cloudflare R2) の `MoripaUtils/<コミット SHA>/` にアップロードし、そのリンクを PR にコメントします。
+バケットのオブジェクトはアップロードから 3 日で自動的に削除されます。
+
+R2 の料金はオブジェクトの書き込み (PutObject) と読み取り (HeadObject など) の回数でも決まるため、バイト数だけでなくファイル数も抑えるようにしています。
+
+## アップロードするもの
+
+| ディレクトリ | 内容 | アップロードする条件 |
+|-------------|------|-------------------|
+| `jars/` | Paper / Velocity / API の JAR (sources や shadow 前の JAR は含めない) | 常に |
+| `detekt/` | `detekt.html` のみ (sarif / xml / md は含めない) | 常に |
+| `fukurou/` | in-game テストのビューアー。スクリーンショットは `pngquant` で減色する | in-game テストのジョブが完了したとき。サーバーとクライアントのログはテストが失敗したときだけ含める |
+| `junit/` | JUnit の HTML レポート | Gradle のビルドが失敗したか、テストが失敗したとき |
+| `docs/` | ドキュメントサイト | プルリクエストで `docs/` を変更したとき、または手動実行 (`workflow_dispatch`) のとき |
+| `docs/dokka/` | Dokka の API ドキュメント | プルリクエストで `api/src/main/`、ルートの `build.gradle.kts` (Dokka の設定)、`gradle/libs.versions.toml` (Dokka のバージョン) のいずれかを変更したとき、または手動実行のとき |
+
+Dokka の出力は数百ファイルになるため、外部プラグインが使う公開 API (`api` モジュール) が変わったときだけプレビューします。
+`common` / `paper` / `velocity` の KDoc の変更を確認したい場合は、ワークフローを手動実行するか、ローカルで `./gradlew dokkaGenerate` を実行してください。
+
+アップロードしなかったものは、PR コメントの表にリンクの代わりに理由 (`No changes in docs/`、`No changes in api/`、`All passed`) が表示されます。
+各実行でアップロードしたオブジェクト数とバイト数は、PR コメントの「Upload Summary」と `upload-s3` ジョブのサマリーに表で表示されます。
+
+## リクエスト数を抑える工夫
+
+- **送り先の確認をしない**: プレフィックスはコミットごとに新しいため、`rclone copy` に `--no-check-dest` を付けて送り先の一覧取得を省きます。
+- **アップロード後の検証をしない**: `--s3-no-head` を付けて、アップロードしたファイルごとの HeadObject を省きます。
+- **ドキュメントのページは 1 ページ 1 オブジェクト**: 公開ドメインはディレクトリの URL から `index.html` を解決しないため、各ページの `index.html` は末尾スラッシュのキー (`docs/docs/repository/game-test/`) にだけ置き、`index.html` のキーには置きません。
+  Dokka のページは `index.html` を明示してリンクするため、ファイル名のままアップロードします。
+
+## JAR を小さくする設定
+
+Paper 向けの JAR には、`common` / `api` とプラグイン本体のコード、relocate する依存 (Koin、Prometheus クライアント、Typesafe Config と、それを参照する kotlinx-serialization-hocon) だけを同梱します。
+Kotlin 標準ライブラリ、kotlinx、Exposed、cloud などのそのほかの依存は、`paper/build.gradle.kts` の `generatePaperLibraries` タスクが一覧 (`paper-libraries.txt`) を生成し、`MoripaUtilsLoader` がサーバーの起動時に Maven Central のミラーから取得します。
+同梱する条件は `paper/build.gradle.kts` の `isBundled` で変更できます。Maven Central にない依存 (スナップショット版など) や、relocate する依存を追加した場合は条件を追加してください。
+
+`MoripaUtilsLoader` は Kotlin 標準ライブラリを取得する前に実行されるため、Java で書いています。
+Velocity には Paper の `PluginLoader` に相当する仕組みがないため、Velocity 向けの JAR は従来どおり依存を同梱します。
+ただし、Velocity 本体が提供している SLF4J と GeantyRef、mysql-connector-j の X DevAPI だけが使う Protocol Buffers は同梱しません。
+また、Shadow の `minimize()` で Velocity から参照されないクラスを取り除いています。ServiceLoader やリフレクションでクラスを読み込む kotlin-reflect、Exposed、mysql-connector-j、kotlinx.serialization と、外部プラグインが使う `api` は丸ごと残します。
+また、Paper / Velocity とも、実行時に使わない `org.jetbrains:annotations` と cloud のアノテーションプロセッサーを JAR から除外しています。

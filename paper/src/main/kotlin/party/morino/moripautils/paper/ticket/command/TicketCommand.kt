@@ -498,7 +498,7 @@ class TicketCommand {
 
     companion object {
         /** /ticket help で案内するプレイヤー向けドキュメントの URL (プレビューではなく本番のドキュメントサイト) */
-        const val HELP_URL: String = "https://utils.plugin.morino.party/docs/player/ticket"
+        const val HELP_URL: String = "https://utils.plugin.morino.party/player/ticket"
 
         /** チケット id の Tab 補完に使うサジェストプロバイダーの名前 */
         const val TICKET_ID_SUGGESTIONS: String = "ticket-ids"

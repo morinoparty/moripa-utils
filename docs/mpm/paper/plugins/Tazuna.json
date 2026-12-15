@@ -1,0 +1,14 @@
+{
+  "$schema": "https://repo.mpm.nikomaru.dev/schema/plugin-info/v1.json",
+  "id": "Tazuna",
+  "license": "CC0-1.0",
+  "website": "https://tazuna.plugin.morino.party",
+  "source": "https://github.com/morinoparty/tazuna",
+  "repositories": [
+    {
+      "type": "github",
+      "id": "morinoparty/tazuna",
+      "fileNameRegex": "Tazuna-paper-.*\\.jar$"
+    }
+  ]
+}

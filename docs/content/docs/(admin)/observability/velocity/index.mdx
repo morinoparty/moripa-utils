@@ -6,7 +6,7 @@ description: Velocity プロキシへの導入、設定ファイル、メトリ�
 # Velocity
 
 このページでは、MoripaUtils を Velocity プロキシに導入する手順と、Velocity 固有のメトリクス収集の仕組みについて説明します。
-公開されるメトリクスの一覧は [Velocity Metrics](/docs/observability/velocity/metrics) を参照してください。
+公開されるメトリクスの一覧は [Velocity Metrics](/observability/velocity/metrics) を参照してください。
 
 ## 導入
 
@@ -46,7 +46,7 @@ observability {
 ```
 
 Paper と同じホスト上でプロキシを動かすことが多いため、Paper のデフォルトである `9225` と衝突しないよう、Velocity のデフォルトポートは `9226` になっています。
-各キーの詳細は [Getting Started](/docs/observability/getting-started) に掲載しています。
+各キーの詳細は [Getting Started](/observability/getting-started) に掲載しています。
 
 Velocity では `server` のデフォルト値が `proxy` になります。また、チケット機能は Paper 専用のため、`ticket` ブロックは Velocity では使用されません。
 
@@ -57,7 +57,7 @@ Velocity では `server` のデフォルト値が `proxy` になります。ま�
 
 Velocity にはゲームのティックスレッドという概念がなく、プレイヤー数やバックエンドサーバーの情報はスレッドセーフなインメモリの構造から安価に読み取れます。
 そのため Paper のような定期的なサンプリングは行わず、ゲージ型のメトリクスはスクレイプの時点で `ProxyServer` から直接値を読み取ります。
-設計の背景は [Metrics Overview](/docs/observability/metrics) のスレッド安全性の節を参照してください。
+設計の背景は [Metrics Overview](/observability/metrics) のスレッド安全性の節を参照してください。
 
 ### スクレイプ時に読み取るゲージ
 

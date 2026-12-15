@@ -36,7 +36,7 @@ data class MysqlConfig(
     init {
         // 接続先が決まらない設定は起動時に失敗させ、接続時の分かりにくいエラーを避ける
         require(host.isNotBlank()) { "database.mysql.host must not be blank" }
-        require(port in 1..MAX_PORT) { "database.mysql.port must be in 1.., but was " }
+        require(port in 1..MAX_PORT) { "database.mysql.port must be in 1..$MAX_PORT, but was $port" }
         require(database.isNotBlank()) { "database.mysql.database must not be blank" }
         require(user.isNotBlank()) { "database.mysql.user must not be blank" }
     }

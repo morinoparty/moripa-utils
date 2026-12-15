@@ -58,7 +58,7 @@ Velocity には権限のデフォルト値がないため、`announcement.permis
 | キー | 説明 |
 |------|------|
 | `message_text` | チャットへ送る行の配列です。1 行以上を指定する必要があります。 |
-| `$schema` | 省略できます。[JSON Schema](/schemas/announcement-message.json) の URL を指定すると、対応するエディターでキーの補完や検証が行われます。プラグインはこの値を使用しません。 |
+| `$schema` | 省略できます。[JSON Schema](https://utils.plugin.morino.party/schemas/announcement-message.json) の URL を指定すると、対応するエディターでキーの補完や検証が行われます。プラグインはこの値を使用しません。 |
 
 JSON の構文が不正なファイル、`message_text` が空のファイル、上記以外のキーを含むファイルは読み込まれず、プロキシのログに警告が出力されます。
 その場合も、残りのメッセージは通常どおり送られます。
@@ -73,4 +73,4 @@ AnnouncerPlus の設定ファイルの `messages` の各要素について、`me
 
 メッセージファイルを追加・変更・削除した場合は、`/muv reload` を実行すると反映されます。
 再読み込みすると、最初のメッセージから送り直します。
-コマンドの詳細は [設定ファイル](/docs/config#設定の再読み込み) を参照してください。
+コマンドの詳細は [設定ファイル](/config#設定の再読み込み) を参照してください。

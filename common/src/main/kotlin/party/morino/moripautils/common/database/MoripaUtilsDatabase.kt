@@ -24,12 +24,12 @@ import java.nio.file.Path
 import java.sql.Connection
 
 /**
- * MoripaUtils の各機能が共有するデータベース (SQLite / MySQL) への接続
+ * MoripaUtils の各機能が共有するデータベース (SQLite / MySQL / PostgreSQL) への接続
  *
  * 各機能はこのクラスの [query] を通して、同じデータベースの中の機能ごとのテーブルを読み書きする。
  * 接続は最初の [query] で I/O スレッド上に作り、メインスレッドでの I/O を避ける。
  * データベースを使う機能が有効な場合にだけ生成する。
- * Velocity の JAR には SQLite の JDBC ドライバーを同梱していないため、Velocity では MySQL の場合にだけ生成すること。
+ * Velocity の JAR には SQLite の JDBC ドライバーを同梱していないため、Velocity では MySQL / PostgreSQL の場合にだけ生成すること。
  *
  * @param config データベースの設定
  * @param dataDirectory プラグインのデータフォルダ (SQLite ファイルの基準になる)
@@ -41,12 +41,12 @@ class MoripaUtilsDatabase(
     /**
      * DB 操作専用のディスパッチャー
      *
-     * SQLite は同時書き込みに弱いため並列度 1 で直列に実行する。MySQL は同時接続を扱えるので少しだけ並列にする。
+     * SQLite は同時書き込みに弱いため並列度 1 で直列に実行する。MySQL / PostgreSQL は同時接続を扱えるので少しだけ並列にする。
      */
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(
         when (config.type) {
             DatabaseType.SQLITE -> 1
-            DatabaseType.MYSQL -> MYSQL_PARALLELISM
+            DatabaseType.MYSQL, DatabaseType.POSTGRESQL -> SERVER_PARALLELISM
         },
     )
 
@@ -101,6 +101,12 @@ class MoripaUtilsDatabase(
                 user = config.mysql.user,
                 password = config.mysql.password,
             )
+            DatabaseType.POSTGRESQL -> Database.connect(
+                url = url,
+                driver = POSTGRESQL_DRIVER,
+                user = config.postgresql.user,
+                password = config.postgresql.password,
+            )
         }
     }
 
@@ -111,7 +117,10 @@ class MoripaUtilsDatabase(
         /** MySQL の JDBC ドライバー (Paper では本体同梱、Velocity では JAR に同梱した com.mysql:mysql-connector-j) */
         private const val MYSQL_DRIVER = "com.mysql.cj.jdbc.Driver"
 
-        /** MySQL で同時に実行するトランザクションの上限 (接続プールを持たないため控えめにする) */
-        private const val MYSQL_PARALLELISM = 4
+        /** PostgreSQL の JDBC ドライバー (Paper では MoripaUtilsLoader が実行時に取得し、Velocity では JAR に同梱した org.postgresql:postgresql) */
+        private const val POSTGRESQL_DRIVER = "org.postgresql.Driver"
+
+        /** MySQL / PostgreSQL で同時に実行するトランザクションの上限 (接続プールを持たないため控えめにする) */
+        private const val SERVER_PARALLELISM = 4
     }
 }

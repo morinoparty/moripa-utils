@@ -9,6 +9,7 @@ Paper / Velocity 両対応のマルチモジュール構成になっています
 | observability | プレイヤー人数やサーバーの TPS などのメトリクスを Prometheus 形式で公開し、Grafana で可視化する |
 | ticket | `/ticket` コマンドから運営への問い合わせ (チケット) を送信できる UI (MineAuth 導入時は HTTP API から自分のチケットを参照可能) |
 | world tree | ロビーの世界樹の葉を、サーバーの起動時に月に応じた季節のブロックへ WorldEdit で置き換える (`/mu worldtree` で手動切り替えも可能) |
+| playtime | プレイヤーごとのプレイ時間を 5 分単位で記録し、GitHub の草のようなグラフ用に公開 API と HTTP API (MineAuth 導入時) で提供する |
 
 ドキュメントサイトでは morinoparty の mpm リポジトリインデックスもホストしています。
 
@@ -18,7 +19,7 @@ Paper / Velocity 両対応のマルチモジュール構成になっています
 
 プロジェクト名の変更後も、メトリクス名は変更していません。
 
-主要なメトリクスは以下のとおりです。完全な一覧は [Paper Metrics](https://utils.plugin.morino.party/docs/observability/paper/metrics) / [Velocity Metrics](https://utils.plugin.morino.party/docs/observability/velocity/metrics) を参照してください。
+主要なメトリクスは以下のとおりです。完全な一覧は [Paper Metrics](https://utils.plugin.morino.party/observability/paper/metrics) / [Velocity Metrics](https://utils.plugin.morino.party/observability/velocity/metrics) を参照してください。
 
 | メトリクス | 型 | 対象 | 内容 |
 |-----------|-----|------|------|
@@ -33,7 +34,7 @@ Paper / Velocity 両対応のマルチモジュール構成になっています
 | `jvm_*` / `process_*` | – | Paper / Velocity | JVM メモリ使用量、GC、スレッド数などのランタイム情報 |
 
 メトリクスは `http://<host>:9225/metrics` (Paper) / `http://<host>:9226/metrics` (Velocity) で公開されます。
-導入手順や設定については[ドキュメント](https://utils.plugin.morino.party/docs/observability/getting-started)を参照してください。
+導入手順や設定については[ドキュメント](https://utils.plugin.morino.party/observability/getting-started)を参照してください。
 
 ## モジュール構成
 
@@ -53,7 +54,7 @@ Paper / Velocity 両対応のマルチモジュール構成になっています
 - **Koin** - 依存性注入
 - **MCCoroutine** - Kotlin Coroutines の Minecraft 統合
 - **ShadowJar** - Fat JAR 生成
-- **Fumadocs** - ドキュメントサイト (Next.js)
+- **Fumadocs** - ドキュメントサイト (TanStack Start + Vite+)
 
 ## 必要環境
 
@@ -127,7 +128,8 @@ task docs
 | 定数 | 値の由来 | 主な用途 |
 |------|---------|---------|
 | `BuildConstants.VERSION` | `gradle.properties` の `version` | Velocity の `@Plugin(version = ...)` |
-| `BuildConstants.KOTLIN_VERSION` | `gradle/libs.versions.toml` の `kotlin` | Paper の `PluginLoader` が解決する `kotlin-stdlib` のバージョン |
+| `BuildConstants.KOTLIN_VERSION` | `gradle/libs.versions.toml` の `kotlin` | ビルドに使った Kotlin のバージョンの参照 |
+| `BuildConstants.AWS_SDK_VERSION` | `gradle/libs.versions.toml` の `awsSdk` | Paper の `MoripaUtilsLoader` が実行時に解決する AWS SDK のバージョン |
 
 Velocity モジュールでは kapt で `@Plugin` を処理して `velocity-plugin.json` を生成しています。
 
