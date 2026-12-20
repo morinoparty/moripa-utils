@@ -80,6 +80,11 @@ database {
     }
     type=sqlite
 }
+moristagram {
+    enabled=false
+    moripathOrigin=""
+    tokenLifetimeSeconds=900
+}
 observability {
     enabled=true
     http {
@@ -276,13 +281,13 @@ Velocity では、`server` のデフォルト値が `proxy`、`observability.htt
 ストレージは Paper 専用のため、`storage` ブロックは Velocity では使用されません (値の検証は行われます)。
 `ticket` ブロックと `database` ブロックは、Velocity ではチケットの [公開 API](./ticket/api) にのみ使用されます (`database.type` が `mysql` または `postgresql` の場合のみ)。
 同様に、お知らせは Velocity 専用のため、`announcement` ブロックは Paper では使用されません。
-世界樹は Paper 専用のため、`worldTree` ブロックは Velocity では使用されません (値の検証は行われます)。
+世界樹ともりスタグラムは Paper 専用のため、`worldTree` ブロックと `moristagram` ブロックは Velocity では使用されません (値の検証は行われます)。
 
 ## 共通の項目
 
 | キー | デフォルト | 説明 |
 |------|-----------|------|
-| `server` | `main` (Paper) / `proxy` (Velocity) | このサーバーを識別する名前です。複数のサーバーを運用している場合に、メトリクスのラベルやチケットの送信元としてサーバーを区別するために使用します。英数字、ハイフン (`-`)、アンダースコア (`_`) のみ使用できます。 |
+| `server` | `main` (Paper) / `proxy` (Velocity) | このサーバーを識別する名前です。複数のサーバーを運用している場合に、メトリクスのラベルやチケットの送信元、もりスタグラムの撮影トークンなどでサーバーを区別するために使用します。英数字、ハイフン (`-`)、アンダースコア (`_`) のみ使用できます。 |
 
 `server` の値は、Prometheus のメトリクス `minecraft_server_info` (Paper) と `velocity_proxy_info` (Velocity) の `server` ラベルとして公開されます。
 
@@ -442,6 +447,20 @@ ticket {
 プレイ時間は `database` ブロックで設定したデータベースの `playtime_blocks` テーブルに、`server` の値ごとに保存されます。
 同じデータベースを複数のサーバーで共有する場合は、サーバーごとに異なる `server` を設定してください。
 詳しくは [プレイ時間](/playtime) を参照してください。
+
+## moristagram
+
+`moristagram` ブロックでは、スクリーンショットの投稿に使う撮影トークンをクライアント mod に発行する機能を設定します。
+この機能は Paper でのみ動作します。
+
+| キー | デフォルト | 説明 |
+|------|-----------|------|
+| `moristagram.enabled` | `false` | 撮影トークンを発行するかどうかです。`false` の場合は mod と通信せず、署名鍵も作りません。 |
+| `moristagram.moripathOrigin` | `""` | mod が画像を送る moripath のオリジンです。末尾の `/` やパスを付けずに指定します。`enabled` が `true` の場合は必須です。 |
+| `moristagram.tokenLifetimeSeconds` | `900` | 撮影トークンの有効期限 (秒) です。1 以上を指定する必要があります。 |
+
+撮影トークンには `server` の値がサーバー名として入るため、サーバーごとに異なる `server` を設定してください。
+署名鍵の扱いや moripath への登録は [もりスタグラム](/moristagram) を参照してください。
 
 ## 設定の検証
 

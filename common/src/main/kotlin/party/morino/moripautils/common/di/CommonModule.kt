@@ -40,6 +40,7 @@ object CommonModule {
         single { config.storage }
         single { config.worldTree }
         single { config.playtime }
+        single { config.moristagram }
         // すべてのコレクターが登録する共通レジストリ
         single { PrometheusRegistry() }
         single { MetricsHttpServer() }

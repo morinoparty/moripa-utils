@@ -1,0 +1,109 @@
+---
+title: もりスタグラム
+description: 撮影したときのサーバー名や座標に署名した撮影トークンを、クライアント mod に発行する機能
+icon: Camera
+---
+
+# もりスタグラム
+
+もりスタグラムは、Minecraft で撮ったスクリーンショットを Web アプリの moripath に投稿する機能です。
+MoripaUtils は、プレイヤーが撮影したときに、サーバー名・座標・近くのプレイヤーなどに署名した「撮影トークン」をクライアント mod に発行します。
+画像は MoripaUtils を通りません。mod が、画像と撮影トークンを moripath に直接送ります。
+
+<Callout type="info">
+この機能は Paper でのみ動作し、デフォルトで無効です。
+Velocity 用の MoripaUtils には設定も導入も必要ありません。
+</Callout>
+
+## 導入
+
+1. 撮影に対応するすべてのサーバーの `config.conf` で、`server` にサーバーごとの名前を設定します。
+2. 同じ `config.conf` で `moristagram.enabled` を `true` にし、`moristagram.moripathOrigin` に moripath のオリジンを設定します。
+3. 1 台目のサーバーを再起動するか、`/mu reload` を実行します。署名鍵が `plugins/MoripaUtils/generated/` に作られます。
+4. 作られた `moristagram-private.pem` を、ほかのサーバーの同じ場所にコピーしてから、それらのサーバーを再起動するか `/mu reload` を実行します。
+5. `moristagram-jwks.json` の内容を、moripath の設定値 `MORISTAGRAM_JWKS` に登録します。
+
+```text
+server = res
+moristagram {
+    enabled = true
+    moripathOrigin = "https://moripath.example.com"
+}
+```
+
+機能が始まると、使用するサーバー名と鍵の ID がログに出力されます。
+
+```text
+Moristagram signs tokens as server 'res' with key 'WZsjbh58q8kl1WsGShqtiycImZtCgGbukDn4RAacMig'
+```
+
+<Callout type="warn">
+`server` のデフォルト値は `main` です。
+変え忘れると、そのサーバーで撮った写真が `main` の写真として扱われるため、ログのサーバー名を必ず確認してください。
+</Callout>
+
+`/mu reload` で機能の有効と無効を切り替えた場合、接続中のプレイヤーには、サーバーに入り直した後に反映されます。
+
+## 設定
+
+`config.conf` の `moristagram` ブロックで設定します。
+
+| キー | デフォルト | 説明 |
+|------|-----------|------|
+| `moristagram.enabled` | `false` | 撮影トークンを発行するかどうかです。`false` の場合は mod と通信せず、署名鍵も作りません。 |
+| `moristagram.moripathOrigin` | `""` | mod が画像を送る moripath のオリジンです。`https://moripath.example.com` のように、末尾の `/` やパスを付けずに指定します。`enabled` が `true` の場合は必須です。 |
+| `moristagram.tokenLifetimeSeconds` | `900` | 撮影トークンの有効期限 (秒) です。1 以上を指定する必要があります。moripath は投稿されなかった画像を 24 時間で消すため、それより十分短くしてください。 |
+
+## 署名鍵
+
+| ファイル | 内容 |
+|---------|------|
+| `generated/moristagram-private.pem` | 署名に使う秘密鍵 (P-256、PKCS#8 の PEM) です。無い場合にだけ、所有者だけが読み書きできる権限で作られます。 |
+| `generated/moristagram-jwks.json` | 公開鍵だけの JWKS です。機能が始まるたびに秘密鍵から作り直されます。 |
+
+<Callout type="warn">
+`moristagram-private.pem` は秘密情報です。この鍵を持つ人は、撮影トークンを偽造できます。
+公開リポジトリなどで共有せず、コピーした先でも所有者だけが読める権限 (`chmod 600`) にしてください。
+</Callout>
+
+既にある秘密鍵は上書きされません。
+ファイルを読めない場合や、P-256 の秘密鍵でない場合は、エラーをログに出力し、この機能だけが無効になります。
+
+鍵の ID は公開鍵から計算されるため、同じ鍵を使うサーバーでは同じ ID になります。
+鍵をコピーせず、サーバーごとに作られた鍵をそのまま使うこともできます。
+その場合は、すべてのサーバーの公開鍵を 1 つの `keys` の配列にまとめて moripath に登録してください。
+
+### 鍵の交換
+
+1. テスト用のサーバーなど、プレイヤーが使わないサーバーで機能を有効にし、新しい `moristagram-private.pem` と `moristagram-jwks.json` を作ります。
+2. 新しい公開鍵を、古い公開鍵を残したまま moripath に追加します。
+3. 各サーバーの `moristagram-private.pem` を新しいものに置き換え、`/mu reload` を実行します。
+4. `moristagram.tokenLifetimeSeconds` 以上待ってから、古い公開鍵を moripath から消します。
+
+## 撮影トークンの内容
+
+撮影トークンは、ES256 で署名した JWT です。
+署名されているため書き換えられませんが、暗号化はされていないため、中身はプレイヤー本人などが読めます。
+
+| 内容 | 説明 |
+|------|------|
+| 撮影者 | 撮影したプレイヤーの UUID です。 |
+| サーバー名 | `config.conf` の `server` の値です。 |
+| ワールド名と座標 | 要求を受け取った時点の、サーバー側のプレイヤーの位置 (ブロック座標) です。 |
+| 発行時刻と有効期限 | 有効期限は `moristagram.tokenLifetimeSeconds` で決まります。 |
+| 近くのプレイヤー | 同じワールドで、撮影者から 64 ブロック以内にいるプレイヤーの UUID です。近い順に最大 20 人です。 |
+
+次のプレイヤーは、「近くのプレイヤー」に含まれません。
+
+- vanish 中のプレイヤー (`vanished` メタデータを設定するプラグインに対応しています)
+- 撮影者から見えないように設定されているプレイヤー
+- スペクテイターモードのプレイヤー
+- 透明化しているプレイヤー
+
+## 権限と回数の制限
+
+| 権限 | デフォルト | 説明 |
+|------|-----------|------|
+| `moripautils.moristagram.use` | 全員 | 撮影トークンの発行を受ける権限です。 |
+
+撮影トークンの発行は、プレイヤーごとに 60 秒間で 10 回までです。投稿に使われなかったトークンも回数に含まれます。

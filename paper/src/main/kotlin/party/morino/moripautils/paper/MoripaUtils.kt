@@ -31,6 +31,9 @@ import party.morino.moripautils.common.model.config.MoripaUtilsConfig
 import party.morino.moripautils.common.model.config.ObservabilityConfig
 import party.morino.moripautils.common.model.config.StorageConfig
 import party.morino.moripautils.common.model.reload.ReloadResult
+import party.morino.moripautils.common.moristagram.MoristagramKeyStore
+import party.morino.moripautils.common.moristagram.MoristagramProtocol
+import party.morino.moripautils.common.moristagram.di.MoristagramModule
 import party.morino.moripautils.common.observability.http.MetricsHttpServer
 import party.morino.moripautils.common.playtime.PlaytimeRecorder
 import party.morino.moripautils.common.playtime.PlaytimeScope
@@ -51,6 +54,7 @@ import party.morino.moripautils.paper.api.PaperMoripaUtilsAPI
 import party.morino.moripautils.paper.command.MoripaUtilsCommands
 import party.morino.moripautils.paper.di.PaperModule
 import party.morino.moripautils.paper.mineauth.MineAuthIntegration
+import party.morino.moripautils.paper.moristagram.MoristagramRequestListener
 import party.morino.moripautils.paper.observability.metrics.ChunkEventListener
 import party.morino.moripautils.paper.observability.metrics.MetricsSampler
 import party.morino.moripautils.paper.observability.metrics.PlayerEventListener
@@ -78,6 +82,7 @@ import java.util.logging.Level
  * ticket / playtime のどちらかが有効で MineAuth があれば、有効な機能の HTTP API を登録する。
  * storage が設定されている場合は、schematic のアップロード (/mu schematic upload と公開 API) が使うストレージを読み込む。
  * world tree 機能が有効な場合は、/mu worldtree が使うサービスを読み込み、サーバーの起動時だけ世界樹を現在の月の季節にする。
+ * moristagram 機能が有効な場合は、撮影トークンの署名鍵を用意し、mod と通信するチャンネルを登録する。
  * /mu reload ([reload]) では、各機能を停止してから新しい設定で Koin コンテナごと作り直す。
  *
  * @param commandManager ブートストラップ段階で生成した Cloud のコマンドマネージャー。
@@ -237,6 +242,11 @@ open class MoripaUtils(
         } else {
             logger.info("World tree is disabled in config.conf")
         }
+        if (config.moristagram.enabled) {
+            startMoristagram(config.server)
+        } else {
+            logger.info("Moristagram is disabled in config.conf")
+        }
     }
 
     /**
@@ -279,6 +289,9 @@ open class MoripaUtils(
         // 古いレジストリへ書き込み続けないよう、エクスポーターより先にイベントの購読をやめる
         registeredListeners.forEach { listener -> HandlerList.unregisterAll(listener) }
         registeredListeners.clear()
+        // 登録していないチャンネルを解除しても何も起きない
+        server.messenger.unregisterIncomingPluginChannel(this, MoristagramProtocol.REQUEST_CHANNEL)
+        server.messenger.unregisterOutgoingPluginChannel(this, MoristagramProtocol.RESPONSE_CHANNEL)
         koin?.getOrNull<MetricsExporter>()?.stop()
         // 古いコンテナを参照する API ハンドラーが残らないよう、MineAuth の登録を解除する
         closeMineAuthRegistration()
@@ -368,6 +381,28 @@ open class MoripaUtils(
             withContext(minecraftDispatcher) { server.onlinePlayers.map { it.uniqueId } }
         }
         logger.info("Playtime is recorded as server '${get<MoripaUtilsConfig>().server}'")
+    }
+
+    /**
+     * moristagram 機能 (撮影トークンの発行) を起動する
+     *
+     * 署名鍵を用意できない場合は、ほかの機能に影響しないよう、この機能だけを無効のままにする
+     * (チャンネルを登録しなければ、mod 側でも無効になる)。
+     *
+     * @param serverName 撮影トークンに入れるサーバー名 (ログ出力用)
+     */
+    private fun startMoristagram(serverName: String) {
+        val signingKey = try {
+            MoristagramKeyStore(dataFolder.toPath().resolve(GENERATED_DIRECTORY_NAME)).loadOrCreate()
+        } catch (e: IOException) {
+            logger.severe("Moristagram is disabled because its signing key is not usable: $e")
+            return
+        }
+        MoripaUtilsKoinContext.loadModules(listOf(MoristagramModule.create(signingKey, logger)))
+        server.messenger.registerOutgoingPluginChannel(this, MoristagramProtocol.RESPONSE_CHANNEL)
+        server.messenger.registerIncomingPluginChannel(this, MoristagramProtocol.REQUEST_CHANNEL, MoristagramRequestListener())
+        // server の変え忘れや、サーバーごとの鍵の違いに気付けるようにする
+        logger.info("Moristagram signs tokens as server '$serverName' with key '${signingKey.keyId}'")
     }
 
     /**
@@ -520,5 +555,8 @@ open class MoripaUtils(
     companion object {
         /** 連携する MineAuth のプラグイン名 */
         private const val MINEAUTH_PLUGIN_NAME = "MineAuth"
+
+        /** プラグインが作るファイル (署名鍵など) を置く、データフォルダの中のフォルダ名 */
+        private const val GENERATED_DIRECTORY_NAME = "generated"
     }
 }
