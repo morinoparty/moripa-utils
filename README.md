@@ -10,6 +10,7 @@ Paper / Velocity 両対応のマルチモジュール構成になっています
 | ticket | `/ticket` コマンドから運営への問い合わせ (チケット) を送信できる UI (MineAuth 導入時は HTTP API から自分のチケットを参照可能) |
 | world tree | ロビーの世界樹の葉を、サーバーの起動時に月に応じた季節のブロックへ WorldEdit で置き換える (`/mu worldtree` で手動切り替えも可能) |
 | playtime | プレイヤーごとのプレイ時間を 5 分単位で記録し、GitHub の草のようなグラフ用に公開 API と HTTP API (MineAuth 導入時) で提供する |
+| moristagram | スクリーンショットを moripath に投稿するための、撮影したときのサーバー名や座標に署名した撮影トークンを mod に発行する |
 
 ドキュメントサイトでは morinoparty の mpm リポジトリインデックスもホストしています。
 

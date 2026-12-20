@@ -19,6 +19,7 @@ import org.junit.jupiter.api.io.TempDir
 import party.morino.moripautils.common.model.config.DatabaseType
 import party.morino.moripautils.common.model.config.HttpServerConfig
 import party.morino.moripautils.common.model.config.MoripaUtilsConfig
+import party.morino.moripautils.common.model.config.MoristagramConfig
 import party.morino.moripautils.common.model.config.ObservabilityConfig
 import party.morino.moripautils.common.model.config.TicketCategory
 import party.morino.moripautils.common.model.config.WorldTreeConfig
@@ -300,5 +301,25 @@ class MoripaUtilsConfigLoaderTest {
         // 省略したキーは既定値
         assertEquals("http/protobuf", otlp.protocol)
         assertEquals(30, otlp.intervalSeconds)
+    }
+
+    @Test
+    @DisplayName("Parses the moristagram block and requires an origin only when enabled")
+    fun parsesMoristagram() {
+        val disabled = loaderWith("server = res").load().moristagram
+        // 既定では無効で、オリジンは空のままでよい
+        assertEquals(MoristagramConfig(enabled = false, moripathOrigin = "", tokenLifetimeSeconds = 900), disabled)
+
+        val enabled = loaderWith("""moristagram { enabled = true, moripathOrigin = "https://moripath.example.com" }""").load().moristagram
+        assertEquals("https://moripath.example.com", enabled.moripathOrigin)
+
+        // 有効なのにオリジンが無い、末尾に / がある、期限が 0 の設定は読み込まない
+        listOf(
+            "enabled = true",
+            """enabled = true, moripathOrigin = "https://moripath.example.com/"""",
+            "tokenLifetimeSeconds = 0",
+        ).forEach { block ->
+            assertThrows(IllegalStateException::class.java, { loaderWith("moristagram { $block }").load() }, block)
+        }
     }
 }
