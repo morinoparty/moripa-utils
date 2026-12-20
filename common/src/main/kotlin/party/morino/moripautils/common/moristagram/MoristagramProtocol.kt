@@ -28,6 +28,9 @@ object MoristagramProtocol {
     /** 撮影トークンの応答 (サーバー → mod) のチャンネル */
     const val RESPONSE_CHANNEL = "moristagram:token_response"
 
+    /** moripath が受け付けるサーバー名 (撮影トークンの server) */
+    val ACCEPTED_SERVERS: Set<String> = setOf("main", "res", "lobby")
+
     /** プロトコルのバージョン */
     const val VERSION = 1
 

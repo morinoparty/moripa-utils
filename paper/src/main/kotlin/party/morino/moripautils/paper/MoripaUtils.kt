@@ -403,6 +403,13 @@ open class MoripaUtils(
         server.messenger.registerIncomingPluginChannel(this, MoristagramProtocol.REQUEST_CHANNEL, MoristagramRequestListener())
         // server の変え忘れや、サーバーごとの鍵の違いに気付けるようにする
         logger.info("Moristagram signs tokens as server '$serverName' with key '${signingKey.keyId}'")
+        // moripath は決まったサーバー名しか受け付けず、それ以外のトークンはすべて 401 になる
+        if (serverName !in MoristagramProtocol.ACCEPTED_SERVERS) {
+            logger.warning(
+                "MoriPath rejects Moristagram tokens from server '$serverName'. " +
+                    "Set 'server' to one of ${MoristagramProtocol.ACCEPTED_SERVERS}",
+            )
+        }
     }
 
     /**
