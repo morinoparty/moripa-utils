@@ -17,7 +17,7 @@ import kotlinx.serialization.Serializable
  * Paper / Velocity で同じ形を使う。Velocity ではストレージを使わないため [storage] は無視され、
  * [ticket] / [database] はチケットの公開 API (MySQL / PostgreSQL を使う場合のみ) に使われる。
  * お知らせは Velocity 専用のため、Paper では [announcement] は無視される。
- * 世界樹とプレイ時間の記録、もりスタグラムは Paper 専用のため、Velocity では [worldTree] / [playtime] / [moristagram] は無視される。
+ * 世界樹とプレイ時間の記録、もりすたぐらむは Paper 専用のため、Velocity では [worldTree] / [playtime] / [moristagram] は無視される。
  *
  * @property server このサーバーを識別する文字列 (例: main, lobby)。メトリクスのラベルやチケットの送信元、プレイ時間の記録先、撮影トークンのサーバー名として使う。
  *   英数字 / ハイフン / アンダースコアのみ使用できる
