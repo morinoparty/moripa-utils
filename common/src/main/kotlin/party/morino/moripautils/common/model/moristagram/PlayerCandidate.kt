@@ -12,18 +12,18 @@ package party.morino.moripautils.common.model.moristagram
 import java.util.UUID
 
 /**
- * 撮影者と同じワールドにいる、「近くのプレイヤー」の候補
+ * 撮影者と同じサーバーにいる、撮影トークンに入れるプレイヤーの候補
  *
  * @property uuid 候補の UUID
- * @property distanceSquared 撮影者からの直線距離の 2 乗
+ * @property distanceSquared 撮影者からの直線距離の 2 乗。撮影者と別のワールドにいる場合は null (距離を測れないため)
  * @property vanished vanish 中かどうか
  * @property visibleToPhotographer 撮影者から見えるか (Bukkit の canSee)
  * @property spectator スペクテイターモードかどうか
  * @property invisible 透明化しているかどうか
  */
-data class NearbyCandidate(
+data class PlayerCandidate(
     val uuid: UUID,
-    val distanceSquared: Double,
+    val distanceSquared: Double?,
     val vanished: Boolean = false,
     val visibleToPhotographer: Boolean = true,
     val spectator: Boolean = false,

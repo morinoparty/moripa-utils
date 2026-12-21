@@ -20,6 +20,7 @@ import java.util.UUID
  * @property y ブロックの y 座標
  * @property z ブロックの z 座標
  * @property nearby 近くのプレイヤーの UUID (近い順。公開してよいプレイヤーだけを含む)
+ * @property online 同じサーバーにいるプレイヤーの UUID (先頭に [nearby] の全員を同じ順で含む。公開してよいプレイヤーだけを含む)
  */
 data class MoristagramCapture(
     val playerUuid: UUID,
@@ -28,4 +29,5 @@ data class MoristagramCapture(
     val y: Int,
     val z: Int,
     val nearby: List<UUID>,
+    val online: List<UUID>,
 )

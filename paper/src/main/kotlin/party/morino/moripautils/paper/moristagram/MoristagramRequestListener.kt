@@ -16,10 +16,10 @@ import org.bukkit.plugin.messaging.PluginMessageListener
 import org.koin.core.component.inject
 import party.morino.moripautils.common.di.MoripaUtilsKoinComponent
 import party.morino.moripautils.common.model.moristagram.MoristagramCapture
-import party.morino.moripautils.common.model.moristagram.NearbyCandidate
+import party.morino.moripautils.common.model.moristagram.PlayerCandidate
+import party.morino.moripautils.common.moristagram.CapturePlayerSelector
 import party.morino.moripautils.common.moristagram.MoristagramProtocol
 import party.morino.moripautils.common.moristagram.MoristagramTokenService
-import party.morino.moripautils.common.moristagram.NearbyPlayerSelector
 import party.morino.moripautils.paper.MoripaUtils
 
 /**
@@ -44,34 +44,39 @@ class MoristagramRequestListener :
     }
 
     /**
-     * 現在のプレイヤーの位置と、近くのプレイヤーを読み取る
+     * 現在のプレイヤーの位置と、近くのプレイヤー・同じサーバーにいるプレイヤーを読み取る
      *
      * @param player 撮影者
      * @return 撮影の状況
      */
     private fun captureOf(player: Player): MoristagramCapture {
         val location = player.location
-        val candidates = player.world.players.map { candidateOf(it, player, location) }
+        // 近くのプレイヤーが同じサーバーにいるプレイヤーに必ず含まれるよう、両方をこの 1 回の一覧から選ぶ
+        // (Velocity でつながったほかのサーバーのプレイヤーは、この Paper の一覧に入らない)
+        val candidates = player.server.onlinePlayers.map { candidateOf(it, player, location) }
+        val players = CapturePlayerSelector.select(player.uniqueId, candidates)
         return MoristagramCapture(
             playerUuid = player.uniqueId,
             world = player.world.name,
             x = location.blockX,
             y = location.blockY,
             z = location.blockZ,
-            nearby = NearbyPlayerSelector.select(player.uniqueId, candidates),
+            nearby = players.nearby,
+            online = players.online,
         )
     }
 
     /**
-     * 同じワールドにいるプレイヤーを、「近くのプレイヤー」の候補にする
+     * 同じサーバーにいるプレイヤーを、撮影トークンに入れるプレイヤーの候補にする
      *
      * @param other 候補のプレイヤー
      * @param photographer 撮影者
      * @param location 撮影者の位置
      */
-    private fun candidateOf(other: Player, photographer: Player, location: Location): NearbyCandidate = NearbyCandidate(
+    private fun candidateOf(other: Player, photographer: Player, location: Location): PlayerCandidate = PlayerCandidate(
         uuid = other.uniqueId,
-        distanceSquared = other.location.distanceSquared(location),
+        // 別のワールドとの距離は distanceSquared が例外を投げるため、測らずに null にする (同じワールドかは distanceSquared と同じく参照で比べる)
+        distanceSquared = other.location.takeIf { it.world === location.world }?.distanceSquared(location),
         // MineAuth の isVanished と同じ判定 (EssentialsX や SuperVanish などは共通で "vanished" メタデータを設定する)
         vanished = other.getMetadata("vanished").any { it.asBoolean() },
         visibleToPhotographer = photographer.canSee(other),

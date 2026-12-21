@@ -110,13 +110,13 @@ class MoristagramFeatureTest {
         fun playerAt(dx: Double): PlayerMock = server.addPlayer().apply { teleport(photographer.location.add(dx, 0.0, 0.0)) }
         val far = playerAt(60.0)
         val near = playerAt(5.0)
-        playerAt(65.0)
-        playerAt(1.0).gameMode = GameMode.SPECTATOR
-        playerAt(1.0).isInvisible = true
-        playerAt(1.0).setMetadata("vanished", FixedMetadataValue(plugin, true))
-        photographer.hidePlayer(plugin, playerAt(1.0))
+        val beyond = playerAt(65.0)
+        val spectator = playerAt(2.0).apply { gameMode = GameMode.SPECTATOR }
+        val invisible = playerAt(3.0).apply { isInvisible = true }
+        val vanished = playerAt(1.0).apply { setMetadata("vanished", FixedMetadataValue(plugin, true)) }
+        val hidden = playerAt(1.0).also { photographer.hidePlayer(plugin, it) }
         // 別のワールドの同じ座標にいるプレイヤー
-        server.addPlayer().teleport(Location(server.addSimpleWorld("world_the_end"), -12.5, 64.9, 200.0))
+        val elsewhere = server.addPlayer().apply { teleport(Location(server.addSimpleWorld("world_the_end"), -12.5, 64.9, 200.0)) }
 
         val claims = requestToken(photographer)
 
@@ -129,6 +129,12 @@ class MoristagramFeatureTest {
             listOf(near, far).map { it.uniqueId.toString() },
             claims.getValue("nearby").jsonArray.map { it.jsonPrimitive.content },
         )
+        // 近くのプレイヤーを先頭に、同じワールドのほかのプレイヤーが近い順に続き、別のワールドのプレイヤーも入る
+        val online = claims.getValue("online").jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(listOf(near, far, spectator, invisible, beyond).map { it.uniqueId.toString() }, online.take(5))
+        assertTrue(elsewhere.uniqueId.toString() in online.drop(5))
+        // 撮影者本人と、Tab のプレイヤー一覧でも撮影者に見えないプレイヤーは入らない
+        assertTrue(listOf(photographer, vanished, hidden).none { it.uniqueId.toString() in online })
     }
 
     /** 要求を送り、返ってきた撮影トークンのクレームを読む */

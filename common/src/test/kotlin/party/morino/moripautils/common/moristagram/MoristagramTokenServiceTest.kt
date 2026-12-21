@@ -45,7 +45,9 @@ import java.util.logging.Logger
 class MoristagramTokenServiceTest {
     private val player = UUID.fromString("0CCAC2D8-368E-4229-9D9B-80455C5ED79C")
     private val other = UUID.fromString("11111111-2222-4333-8444-555555555555")
-    private val capture = MoristagramCapture(player, "world_nether", x = -13, y = 64, z = 200, nearby = listOf(other))
+    private val elsewhere = UUID.fromString("AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE")
+    private val capture =
+        MoristagramCapture(player, "world_nether", x = -13, y = 64, z = 200, nearby = listOf(other), online = listOf(other, elsewhere))
     private val captureId = UUID.randomUUID()
 
     private val signingKey = MoristagramSigningKey(
@@ -116,7 +118,8 @@ class MoristagramTokenServiceTest {
                 {
                   "iss": "moripa-utils", "aud": "moristagram-upload", "sub": "0ccac2d8-368e-4229-9d9b-80455c5ed79c", "jti": "$jti",
                   "iat": 1800000000, "exp": 1800000600, "server": "lobby", "world": "world_nether",
-                  "pos": { "x": -13, "y": 64, "z": 200 }, "nearby": ["11111111-2222-4333-8444-555555555555"]
+                  "pos": { "x": -13, "y": 64, "z": 200 }, "nearby": ["11111111-2222-4333-8444-555555555555"],
+                  "online": ["11111111-2222-4333-8444-555555555555", "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"]
                 }
                 """,
             ),
