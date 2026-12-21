@@ -62,6 +62,8 @@ class MoristagramTokenIssuer(
                 put("z", capture.z)
             }
             putJsonArray("nearby") { capture.nearby.forEach { add(it.toString()) } }
+            // 後から足したクレーム (mod はトークンの中身を読まず、古い moripath は知らないクレームを無視するため、プロトコルのバージョンは変えない)
+            putJsonArray("online") { capture.online.forEach { add(it.toString()) } }
         }
         val signingInput = "${encode(header)}.${encode(claims)}"
         return "$signingInput.${encode(signingKey.sign(signingInput.encodeToByteArray()))}"
