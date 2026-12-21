@@ -281,13 +281,13 @@ Velocity では、`server` のデフォルト値が `proxy`、`observability.htt
 ストレージは Paper 専用のため、`storage` ブロックは Velocity では使用されません (値の検証は行われます)。
 `ticket` ブロックと `database` ブロックは、Velocity ではチケットの [公開 API](./ticket/api) にのみ使用されます (`database.type` が `mysql` または `postgresql` の場合のみ)。
 同様に、お知らせは Velocity 専用のため、`announcement` ブロックは Paper では使用されません。
-世界樹ともりスタグラムは Paper 専用のため、`worldTree` ブロックと `moristagram` ブロックは Velocity では使用されません (値の検証は行われます)。
+世界樹ともりすたぐらむは Paper 専用のため、`worldTree` ブロックと `moristagram` ブロックは Velocity では使用されません (値の検証は行われます)。
 
 ## 共通の項目
 
 | キー | デフォルト | 説明 |
 |------|-----------|------|
-| `server` | `main` (Paper) / `proxy` (Velocity) | このサーバーを識別する名前です。複数のサーバーを運用している場合に、メトリクスのラベルやチケットの送信元、もりスタグラムの撮影トークンなどでサーバーを区別するために使用します。英数字、ハイフン (`-`)、アンダースコア (`_`) のみ使用できます。 |
+| `server` | `main` (Paper) / `proxy` (Velocity) | このサーバーを識別する名前です。複数のサーバーを運用している場合に、メトリクスのラベルやチケットの送信元、もりすたぐらむの撮影トークンなどでサーバーを区別するために使用します。英数字、ハイフン (`-`)、アンダースコア (`_`) のみ使用できます。 |
 
 `server` の値は、Prometheus のメトリクス `minecraft_server_info` (Paper) と `velocity_proxy_info` (Velocity) の `server` ラベルとして公開されます。
 
@@ -460,7 +460,7 @@ ticket {
 | `moristagram.tokenLifetimeSeconds` | `900` | 撮影トークンの有効期限 (秒) です。1 以上を指定する必要があります。 |
 
 撮影トークンには `server` の値がサーバー名として入るため、サーバーごとに異なる `server` を設定してください。
-署名鍵の扱いや moripath への登録は [もりスタグラム](/moristagram) を参照してください。
+署名鍵の扱いや moripath への登録は [もりすたぐらむ](/moristagram) を参照してください。
 
 ## 設定の検証
 

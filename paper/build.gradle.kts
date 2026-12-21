@@ -263,7 +263,7 @@ sourceSets.main {
                     description = "Allows viewing any player's playtime through the MineAuth HTTP API"
                     default = Permission.Default.OP
                 }
-                // もりスタグラムの撮影トークンの発行を受ける権限 (全員に許可)
+                // もりすたぐらむの撮影トークンの発行を受ける権限 (全員に許可)
                 register("moripautils.moristagram.use") {
                     description = "Allows the Moristagram client mod to request capture tokens"
                     default = Permission.Default.TRUE

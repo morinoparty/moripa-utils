@@ -12,7 +12,7 @@ package party.morino.moripautils.common.model.config
 import kotlinx.serialization.Serializable
 
 /**
- * もりスタグラム (moristagram 機能) の設定
+ * もりすたぐらむ (moristagram 機能) の設定
  *
  * クライアント mod の要求に応じて、撮影したときのサーバー名や座標に署名した撮影トークンを発行する。
  * トークンのサーバー名には config.conf の server を使うため、サーバーごとに必ず別の server を設定すること。
