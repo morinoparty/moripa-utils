@@ -147,7 +147,8 @@ jobs:
         with:
           name: gradle-artifacts
           path: ./gradle-artifacts
-          retention-days: 1
+          # game-test だけを後日再実行しても JAR を取得できるように、fukurou-paper-* と同じ日数だけ残す
+          retention-days: 7
 
   # Docs ビルドジョブ（gradle と並列実行）
   build-docs:

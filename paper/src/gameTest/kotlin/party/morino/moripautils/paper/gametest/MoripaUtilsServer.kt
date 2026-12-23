@@ -17,6 +17,7 @@ import party.morino.fukurou.server.ServerSpec
 import party.morino.fukurou.server.ServerType
 import party.morino.fukurou.server.paper.Paper
 import party.morino.fukurou.server.paper.PaperChannel
+import java.net.URI
 
 /**
  * MoripaUtils を入れた Paper サーバー
@@ -44,6 +45,11 @@ class MoripaUtilsServer : GameServerExtension() {
             // gameTest タスクが shadowJar の成果物のパスを fukurou.plugin.moripautils に渡す
             underTest(PluginSource.systemProperty("moripautils"))
         }
+        // MoripaUtilsLoader はライブラリを Google のミラーから取るが、AWS SDK の bom-internal が import する junit-bom だけは
+        // ミラーの設定が効かず Maven Central に問い合わせ、CI では 429 でプラグインの読み込みが失敗することがある。
+        // 同じミラーから取った POM を先に libraries/ に置き、Maven Central への問い合わせをなくす。
+        // 空の BOM で代用すると AWS SDK の依存が黙って解決されなくなるため、本物の POM を使う
+        file("libraries/$JUNIT_BOM_POM", URI("$MAVEN_CENTRAL_MIRROR/$JUNIT_BOM_POM").toURL().readText())
         // ブロックは使わないので、リセットはプレイヤーの状態だけにする
         isolation = Isolation.Reset(arena = null)
     }
@@ -51,6 +57,16 @@ class MoripaUtilsServer : GameServerExtension() {
     companion object {
         /** -Pfukurou.minecraftVersion を省略したときの Minecraft のバージョン */
         const val DEFAULT_VERSION = "26.3"
+
+        /** MoripaUtilsLoader と同じ Maven Central のミラー */
+        private const val MAVEN_CENTRAL_MIRROR = "https://maven-central.storage-download.googleapis.com/maven2"
+
+        /**
+         * AWS SDK が使う junit-bom の POM。バージョンは software.amazon.awssdk:aws-sdk-java-pom の junit5.version に合わせる
+         *
+         * ずれてもテストは動くが、server.log に repo.maven.apache.org からの Downloading が再び現れる。
+         */
+        private const val JUNIT_BOM_POM = "org/junit/junit-bom/5.10.3/junit-bom-5.10.3.pom"
 
         /** コマンドの実行中の例外 (MoripaUtils のコードを含むスタックトレースも検出する) */
         val COMMAND_ERRORS = Regex("Exception executing command|Unhandled exception|at party\\.morino\\.moripautils\\.")
