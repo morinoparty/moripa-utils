@@ -24,7 +24,7 @@ mysql = "26.10.0"
 postgresql = "42.7.15"
 # データベースのテストを PostgreSQL / MySQL のコンテナでも実行する (Docker が無い環境ではスキップする)
 testcontainers = "2.0.5"
-mineauth = "1.0.3"
+mineauth = "1.1.4"
 # S3 互換ストレージのクライアント。JAR に同梱せず、Paper の PluginLoader で実行時に解決する
 awsSdk = "2.60.4"
 # schematic の読み書きに使う WorldEdit の API (FAWE も同じ API を実装している)。実行時は WorldEdit / FAWE プラグイン側のクラスを使う
