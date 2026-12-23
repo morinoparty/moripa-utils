@@ -90,7 +90,7 @@ tasks {
             exclude(dependency("org.jetbrains:annotations:.*"))
             // Velocity 本体が提供しているライブラリ (プラグインのクラスローダーは親の Velocity を優先するため、同梱しても使われない)
             exclude(dependency("org.slf4j:slf4j-api:.*"))
-            // cloud が使う GeantyRef (Velocity 4.3.1 は同じ 1.3.16 を同梱している)
+            // cloud が使う GeantyRef (Velocity 4.4.1 は同じ 1.3.16 を同梱している)
             exclude(dependency("io.leangen.geantyref:geantyref:.*"))
             // Protocol Buffers は mysql-connector-j の X DevAPI (X Protocol) だけが使う。JDBC (クラシックプロトコル) では使わない
             exclude(dependency("com.google.protobuf:protobuf-java:.*"))
