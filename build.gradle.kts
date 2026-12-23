@@ -25,13 +25,6 @@ plugins {
 val version: String by project
 group = "party.morino"
 
-buildscript {
-    repositories {
-        maven("https://maven-central.storage-download.googleapis.com/maven2/")
-        mavenCentral()
-    }
-}
-
 allprojects {
 
     apply(plugin = "java")
