@@ -147,7 +147,7 @@ for (const { platform, plugins, children } of indexes) {
     const index = {
         $schema: REPOSITORY_INDEX_SCHEMA,
         schemaVersion: 1,
-        name: "morinoparty",
+        name: "moripa:utils",
         generated,
         plugins,
         children,
