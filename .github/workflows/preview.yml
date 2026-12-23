@@ -147,7 +147,8 @@ jobs:
         with:
           name: gradle-artifacts
           path: ./gradle-artifacts
-          retention-days: 1
+          # game-test だけを後日再実行しても JAR を取得できるように、fukurou-paper-* と同じ日数だけ残す
+          retention-days: 7
 
   # Docs ビルドジョブ（gradle と並列実行）
   build-docs:
@@ -176,7 +177,7 @@ jobs:
 
       # Vite+ (vp)、Node (docs/.node-version)、pnpm (docs/package.json の packageManager) をまとめて入れ、
       # lockfile を固定したまま docs の依存を install する。vp のバージョンは docs/pnpm-workspace.yaml の catalog から決まる
-      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         if: ${{ needs.setup.outputs.docs == 'true' }}
         with:
           working-directory: docs
