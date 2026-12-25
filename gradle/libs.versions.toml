@@ -30,7 +30,7 @@ awsSdk = "2.61.4"
 # schematic の読み書きに使う WorldEdit の API (FAWE も同じ API を実装している)。実行時は WorldEdit / FAWE プラグイン側のクラスを使う
 worldedit = "7.4.6"
 # 進捗の復元に使う HuskSync の API (プラットフォーム非依存の common)。実行時は HuskSync プラグイン側のクラスを使う
-husksync = "4.1.0"
+husksync = "4.2.0"
 # HuskSync の RedisManager が継承する Redis クライアント (コンパイル時に型を解決するためだけに使う)
 lettuce = "7.9.0.RELEASE"
 # fukurou の Kotlin ハーネス (JitPack)。JitPack はタグの最初のビルドを永久にキャッシュするので、正確なタグに固定する。
